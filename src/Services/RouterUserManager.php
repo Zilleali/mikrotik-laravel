@@ -72,10 +72,25 @@ class RouterUserManager
     /**
      * Get a single router user by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findUser()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Router username
      * @return array|null       User data or null if not found
      */
     public function getUser(string $name): ?array
+    {
+        return $this->findUser($name);
+    }
+
+    /**
+     * Get a single router user by name.
+     *
+     * @param  string     $name Router username
+     * @return array|null       User data or null if not found
+     */
+    public function findUser(string $name): ?array
     {
         $users = $this->client->query(
             self::CMD_USER_PRINT,
@@ -118,7 +133,7 @@ class RouterUserManager
     public function updateUser(string $name, array $data): void
     {
         $this->validateNotEmpty($name, 'name');
-        $user = $this->getUser($name);
+        $user = $this->findUser($name);
 
         if (! $user) {
             throw ResourceNotFoundException::for('router-user', $name);
@@ -146,7 +161,7 @@ class RouterUserManager
     public function deleteUser(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $user = $this->getUser($name);
+        $user = $this->findUser($name);
 
         if (! $user) {
             throw ResourceNotFoundException::for('router-user', $name);
@@ -185,7 +200,7 @@ class RouterUserManager
     public function enableUser(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $user = $this->getUser($name);
+        $user = $this->findUser($name);
 
         if (! $user) {
             throw ResourceNotFoundException::for('router-user', $name);
@@ -212,7 +227,7 @@ class RouterUserManager
     public function disableUser(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $user = $this->getUser($name);
+        $user = $this->findUser($name);
 
         if (! $user) {
             throw ResourceNotFoundException::for('router-user', $name);

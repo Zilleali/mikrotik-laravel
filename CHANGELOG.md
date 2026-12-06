@@ -43,6 +43,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `getAllUtilization()` — every pool, fullest first, in two API calls
 - `countRangeAddresses(ranges)` — size of a RouterOS `ranges` value (single IPs, `a-b` ranges and CIDR prefixes, comma-separated)
 
+#### Nullable `findX()` lookups
+
+- Every lookup that returns null when nothing matches now has a `findX()` twin with the same signature: `findSecret()`, `findSecretByIp()`, `findUser()` (Hotspot and Router Users), `findSimpleQueue()`, `findPool()`, `findBridge()`, `findLeaseByMac()`, `findLeaseByIp()`, `findStaticEntry()`, `findInterface()`, `findAddress()`, `findServer()`, `findDefaultRoute()`, `findRouteByDestination()`, `findScript()`, `findScheduler()`, `findUserSession()`, `findTarget()`, `findArpByIp()`, `findArpByMac()`, `findMacByIp()`, `findIpByMac()`, `findPppoeUserUsage()` (24 methods)
+- Use `findX()` when "not found" is a normal outcome; the package's own internal lookups now use them
+
+### Deprecated
+
+- **`getX()` returning null** for the 24 lookups above. In 1.x nothing changes — `getX()` delegates to `findX()` and still returns null. From **v2.0** `getX()` throws `ResourceNotFoundException` when nothing is found, as the package convention requires. To prepare, switch `if (! $x = ...->getX())` checks to `findX()`. (`SystemManager::getTemperature()` is not affected: null means the router has no sensor.)
+
 ### Fixed
 
 #### DHCP

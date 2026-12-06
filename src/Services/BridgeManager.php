@@ -67,10 +67,25 @@ class BridgeManager
     /**
      * Get a single bridge by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findBridge()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Bridge name e.g. 'bridge1'
      * @return array|null       Bridge data or null if not found
      */
     public function getBridge(string $name): ?array
+    {
+        return $this->findBridge($name);
+    }
+
+    /**
+     * Get a single bridge by name.
+     *
+     * @param  string     $name Bridge name e.g. 'bridge1'
+     * @return array|null       Bridge data or null if not found
+     */
+    public function findBridge(string $name): ?array
     {
         $bridges = $this->client->query(
             self::CMD_BRIDGE_PRINT,
@@ -113,7 +128,7 @@ class BridgeManager
     public function removeBridge(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $bridge = $this->getBridge($name);
+        $bridge = $this->findBridge($name);
 
         if (! $bridge) {
             throw ResourceNotFoundException::for('bridge', $name);

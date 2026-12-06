@@ -169,10 +169,25 @@ class DnsManager
     /**
      * Get a single static DNS entry by hostname.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findStaticEntry()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Hostname e.g. 'router.local'
      * @return array|null       Entry data or null if not found
      */
     public function getStaticEntry(string $name): ?array
+    {
+        return $this->findStaticEntry($name);
+    }
+
+    /**
+     * Get a single static DNS entry by hostname.
+     *
+     * @param  string     $name Hostname e.g. 'router.local'
+     * @return array|null       Entry data or null if not found
+     */
+    public function findStaticEntry(string $name): ?array
     {
         $entries = $this->getStaticEntries();
 
@@ -235,7 +250,7 @@ class DnsManager
     public function updateStaticEntry(string $name, array $data): void
     {
         $this->validateNotEmpty($name, 'name');
-        $entry = $this->getStaticEntry($name);
+        $entry = $this->findStaticEntry($name);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('dns-static-entry', $name);
@@ -260,7 +275,7 @@ class DnsManager
     public function removeStaticEntry(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $entry = $this->getStaticEntry($name);
+        $entry = $this->findStaticEntry($name);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('dns-static-entry', $name);

@@ -68,10 +68,25 @@ class PppoeManager
     /**
      * Get a single PPPoE secret by username.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findSecret()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name PPPoE username
      * @return array|null       Secret data or null if not found
      */
     public function getSecret(string $name): ?array
+    {
+        return $this->findSecret($name);
+    }
+
+    /**
+     * Get a single PPPoE secret by username.
+     *
+     * @param  string     $name PPPoE username
+     * @return array|null       Secret data or null if not found
+     */
+    public function findSecret(string $name): ?array
     {
         $secrets = $this->client->query(
             self::CMD_SECRET_PRINT,
@@ -114,7 +129,7 @@ class PppoeManager
     public function updateSecret(string $name, array $data): void
     {
         $this->validateNotEmpty($name, 'name');
-        $secret = $this->getSecret($name);
+        $secret = $this->findSecret($name);
 
         if (! $secret) {
             throw ResourceNotFoundException::for('pppoe-secret', $name);
@@ -139,7 +154,7 @@ class PppoeManager
     public function deleteSecret(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $secret = $this->getSecret($name);
+        $secret = $this->findSecret($name);
 
         if (! $secret) {
             throw ResourceNotFoundException::for('pppoe-secret', $name);
@@ -164,7 +179,7 @@ class PppoeManager
     public function enableSecret(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $secret = $this->getSecret($name);
+        $secret = $this->findSecret($name);
 
         if (! $secret) {
             throw ResourceNotFoundException::for('pppoe-secret', $name);
@@ -189,7 +204,7 @@ class PppoeManager
     public function disableSecret(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $secret = $this->getSecret($name);
+        $secret = $this->findSecret($name);
 
         if (! $secret) {
             throw ResourceNotFoundException::for('pppoe-secret', $name);
@@ -273,10 +288,27 @@ class PppoeManager
      *
      * Useful for reverse lookup — find which user is on a given IP.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findSecretByIp()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $ip IP address to search for
      * @return array|null     Active session data or null if not found
      */
     public function getSecretByIp(string $ip): ?array
+    {
+        return $this->findSecretByIp($ip);
+    }
+
+    /**
+     * Find an active session by IP address.
+     *
+     * Useful for reverse lookup — find which user is on a given IP.
+     *
+     * @param  string     $ip IP address to search for
+     * @return array|null     Active session data or null if not found
+     */
+    public function findSecretByIp(string $ip): ?array
     {
         $sessions = $this->getActiveSessions();
 
@@ -341,7 +373,7 @@ class PppoeManager
         $this->validateNotEmpty($profile, 'profile');
         $this->assertProfileExists($profile);
 
-        $secret = $this->getSecret($name);
+        $secret = $this->findSecret($name);
 
         if (! $secret) {
             throw ResourceNotFoundException::for('pppoe-secret', $name);
@@ -415,7 +447,7 @@ class PppoeManager
     public function suspend(string $name): bool
     {
         $this->validateNotEmpty($name, 'name');
-        $secret = $this->getSecret($name);
+        $secret = $this->findSecret($name);
 
         if (! $secret) {
             throw ResourceNotFoundException::for('pppoe-secret', $name);
@@ -445,7 +477,7 @@ class PppoeManager
     public function unsuspend(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $secret = $this->getSecret($name);
+        $secret = $this->findSecret($name);
 
         if (! $secret) {
             throw ResourceNotFoundException::for('pppoe-secret', $name);

@@ -58,10 +58,25 @@ class DhcpManager
     /**
      * Get a DHCP lease by MAC address.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findLeaseByMac()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $mac MAC address e.g. 'AA:BB:CC:DD:EE:FF'
      * @return array|null      Lease data or null if not found
      */
     public function getLeaseByMac(string $mac): ?array
+    {
+        return $this->findLeaseByMac($mac);
+    }
+
+    /**
+     * Get a DHCP lease by MAC address.
+     *
+     * @param  string     $mac MAC address e.g. 'AA:BB:CC:DD:EE:FF'
+     * @return array|null      Lease data or null if not found
+     */
+    public function findLeaseByMac(string $mac): ?array
     {
         $leases = $this->getLeases();
 
@@ -77,10 +92,25 @@ class DhcpManager
     /**
      * Get a DHCP lease by IP address.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findLeaseByIp()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $ip IP address e.g. '192.168.1.10'
      * @return array|null     Lease data or null if not found
      */
     public function getLeaseByIp(string $ip): ?array
+    {
+        return $this->findLeaseByIp($ip);
+    }
+
+    /**
+     * Get a DHCP lease by IP address.
+     *
+     * @param  string     $ip IP address e.g. '192.168.1.10'
+     * @return array|null     Lease data or null if not found
+     */
+    public function findLeaseByIp(string $ip): ?array
     {
         $leases = $this->client->query(
             self::CMD_LEASE_PRINT,
@@ -116,7 +146,7 @@ class DhcpManager
     public function makeLeaseStatic(string $mac): void
     {
         $this->validateMac($mac, 'mac-address');
-        $lease = $this->getLeaseByMac($mac);
+        $lease = $this->findLeaseByMac($mac);
 
         if (! $lease) {
             throw ResourceNotFoundException::for('dhcp-lease', $mac);
@@ -182,7 +212,7 @@ class DhcpManager
     public function deleteLease(string $mac): void
     {
         $this->validateMac($mac, 'mac-address');
-        $lease = $this->getLeaseByMac($mac);
+        $lease = $this->findLeaseByMac($mac);
 
         if (! $lease) {
             throw ResourceNotFoundException::for('dhcp-lease', $mac);

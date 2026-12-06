@@ -76,10 +76,25 @@ class IpAddressManager
     /**
      * Get a single address entry by IP/CIDR.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findAddress()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $address IP with prefix e.g. '192.168.1.1/24'
      * @return array|null          Address data or null if not found
      */
     public function getAddress(string $address): ?array
+    {
+        return $this->findAddress($address);
+    }
+
+    /**
+     * Get a single address entry by IP/CIDR.
+     *
+     * @param  string     $address IP with prefix e.g. '192.168.1.1/24'
+     * @return array|null          Address data or null if not found
+     */
+    public function findAddress(string $address): ?array
     {
         $all = $this->getAddresses();
 
@@ -110,7 +125,7 @@ class IpAddressManager
      */
     public function isAddressAssigned(string $address): bool
     {
-        return $this->getAddress($address) !== null;
+        return $this->findAddress($address) !== null;
     }
 
     // =========================================================
@@ -148,7 +163,7 @@ class IpAddressManager
     public function updateAddress(string $address, array $data): void
     {
         $this->validateCidr($address, 'address');
-        $entry = $this->getAddress($address);
+        $entry = $this->findAddress($address);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('ip-address', $address);
@@ -173,7 +188,7 @@ class IpAddressManager
     public function removeAddress(string $address): void
     {
         $this->validateCidr($address, 'address');
-        $entry = $this->getAddress($address);
+        $entry = $this->findAddress($address);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('ip-address', $address);
@@ -198,7 +213,7 @@ class IpAddressManager
     public function enableAddress(string $address): void
     {
         $this->validateCidr($address, 'address');
-        $entry = $this->getAddress($address);
+        $entry = $this->findAddress($address);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('ip-address', $address);
@@ -223,7 +238,7 @@ class IpAddressManager
     public function disableAddress(string $address): void
     {
         $this->validateCidr($address, 'address');
-        $entry = $this->getAddress($address);
+        $entry = $this->findAddress($address);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('ip-address', $address);
