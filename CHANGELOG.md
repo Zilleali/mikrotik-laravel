@@ -54,6 +54,11 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+#### Logging configuration
+
+- `config/mikrotik.php` had no `logging` block, so `MIKROTIK_LOG_ENABLED`, `MIKROTIK_LOG_CHANNEL` and `MIKROTIK_LOG_LEVEL` had no effect — package logging was always on, to `stack`, at `info`. The block now ships with the config. **If you published the config before v1.9.0**, add the `logging` block or republish (`php artisan vendor:publish --tag=mikrotik-config --force`)
+- `MIKROTIK_LOG_LEVEL` sets the level for routine writes; set it to `debug` to keep them out of an `info`-threshold channel. Destructive actions always log at warning
+
 #### Session events — router name
 
 - `SessionDisconnected` fired by `PppoeManager` (`kickSession()`, `suspend()`, `changeProfile()`) always reported router `default`. It now carries the router the session was dropped on, whether selected with `MikroTik::on('x')`, a one-shot `MikroTik::router('x')`, or `MikroTik::fleet()` — so listeners on a multi-router setup update the right NAS. `PppoeManager` takes an optional second constructor argument `$routerName` (default `'default'`)
