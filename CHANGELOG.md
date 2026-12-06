@@ -9,6 +9,21 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+#### Subscriber lifecycle — PPPoE (`MikroTik::pppoe()`)
+
+- `changeProfile(name, profile, kick = true)` — plan upgrade / downgrade; checks the profile exists, and disconnects an online subscriber so the new rate-limit applies immediately (RouterOS only applies a profile at session start). Returns whether a session was dropped; offline subscribers are just updated
+- `bulkChangeProfile(names, profile, kick = true)` — checks the profile once, then updates each user independently and returns `['succeeded' => [...], 'failed' => [name => error]]`, so one missing user never aborts a billing run
+- `suspend(name)` / `unsuspend(name)` — disable / enable the secret and drop any live session; safe for offline or already-suspended subscribers
+- `getSecretsByProfile(profile)` — every subscriber on a plan
+- `SessionDisconnected` now carries reason `suspended` or `profile-changed` for these disconnects (`manual` for `kickSession()`)
+
+#### Subscriber lifecycle — Hotspot (`MikroTik::hotspot()`)
+
+- `kickUser(name)` — disconnects **every** session of a user (shared-users > 1) and returns the count; returns 0 instead of throwing when the user is offline. `kickHost()` is unchanged
+- `updateProfile(name, data)` / `deleteProfile(name)` — manage hotspot user profiles; the built-in `default` profile cannot be deleted
+
 ### Fixed
 
 #### Logging — every write method now logs through `MikrotikLogger`
