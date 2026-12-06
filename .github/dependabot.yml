@@ -3,7 +3,7 @@ version: 2
 updates:
   - package-ecosystem: "composer"
     directory: "/"
-    # All PRs must target develop (see CLAUDE.md branch strategy) — main is
+    # All PRs must target develop (see CONTRIBUTING.md) — main is
     # release-only and receives dependency updates through the release PR.
     target-branch: "develop"
     schedule:

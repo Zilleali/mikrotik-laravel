@@ -6,6 +6,6 @@
 .php-cs-fixer.cache
 .vscode/
 .idea
-.claude/*
-!.claude/CLAUDE.md
+# Claude Code — local only, including the project instructions (private)
+.claude/
 
