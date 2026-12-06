@@ -57,10 +57,25 @@ class InterfaceManager
     /**
      * Get a single interface by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findInterface()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Interface name e.g. 'ether1', 'wlan1'
      * @return array|null       Interface data or null if not found
      */
     public function getInterface(string $name): ?array
+    {
+        return $this->findInterface($name);
+    }
+
+    /**
+     * Get a single interface by name.
+     *
+     * @param  string     $name Interface name e.g. 'ether1', 'wlan1'
+     * @return array|null       Interface data or null if not found
+     */
+    public function findInterface(string $name): ?array
     {
         $interfaces = $this->client->query(
             self::CMD_PRINT,
@@ -159,7 +174,7 @@ class InterfaceManager
     public function enableInterface(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $interface = $this->getInterface($name);
+        $interface = $this->findInterface($name);
 
         if (! $interface) {
             throw ResourceNotFoundException::for('interface', $name);
@@ -185,7 +200,7 @@ class InterfaceManager
     public function disableInterface(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $interface = $this->getInterface($name);
+        $interface = $this->findInterface($name);
 
         if (! $interface) {
             throw ResourceNotFoundException::for('interface', $name);

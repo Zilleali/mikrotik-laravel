@@ -56,10 +56,25 @@ class IpPoolManager
     /**
      * Get a single IP pool by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findPool()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Pool name e.g. 'pppoe-pool'
      * @return array|null       Pool data or null if not found
      */
     public function getPool(string $name): ?array
+    {
+        return $this->findPool($name);
+    }
+
+    /**
+     * Get a single IP pool by name.
+     *
+     * @param  string     $name Pool name e.g. 'pppoe-pool'
+     * @return array|null       Pool data or null if not found
+     */
+    public function findPool(string $name): ?array
     {
         $pools = $this->client->query(
             self::CMD_POOL_PRINT,
@@ -98,7 +113,7 @@ class IpPoolManager
      */
     public function deletePool(string $name): void
     {
-        $pool = $this->getPool($name);
+        $pool = $this->findPool($name);
 
         if (! $pool) {
             throw ResourceNotFoundException::for('ip-pool', $name);
@@ -170,7 +185,7 @@ class IpPoolManager
     public function getUtilization(string $poolName): array
     {
         $this->validateNotEmpty($poolName, 'pool');
-        $pool = $this->getPool($poolName);
+        $pool = $this->findPool($poolName);
 
         if (! $pool) {
             throw ResourceNotFoundException::for('ip-pool', $poolName);

@@ -107,7 +107,24 @@ class SessionMonitor
      */
     public function isUserOnline(string $username): bool
     {
-        return $this->getUserSession($username) !== null;
+        return $this->findUserSession($username) !== null;
+    }
+
+    /**
+     * Get session data for a specific user.
+     *
+     * Searches PPPoE first, then Hotspot.
+     *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findUserSession()
+     * for a lookup that may legitimately return null.
+     *
+     * @param  string     $username PPPoE or Hotspot username
+     * @return array|null           Session data with type tag, or null if offline
+     */
+    public function getUserSession(string $username): ?array
+    {
+        return $this->findUserSession($username);
     }
 
     /**
@@ -118,7 +135,7 @@ class SessionMonitor
      * @param  string     $username PPPoE or Hotspot username
      * @return array|null           Session data with type tag, or null if offline
      */
-    public function getUserSession(string $username): ?array
+    public function findUserSession(string $username): ?array
     {
         // Check PPPoE
         $pppoe = $this->client->query(self::CMD_PPPOE_ACTIVE);

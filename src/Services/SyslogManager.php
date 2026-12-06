@@ -67,10 +67,25 @@ class SyslogManager
     /**
      * Get a single logging target by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findTarget()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Target name e.g. 'remote'
      * @return array|null       Target data or null if not found
      */
     public function getTarget(string $name): ?array
+    {
+        return $this->findTarget($name);
+    }
+
+    /**
+     * Get a single logging target by name.
+     *
+     * @param  string     $name Target name e.g. 'remote'
+     * @return array|null       Target data or null if not found
+     */
+    public function findTarget(string $name): ?array
     {
         $targets = $this->getTargets();
 
@@ -161,7 +176,7 @@ class SyslogManager
      */
     public function updateTarget(string $name, array $data): void
     {
-        $target = $this->getTarget($name);
+        $target = $this->findTarget($name);
 
         if (! $target) {
             throw ResourceNotFoundException::for('logging-target', $name);
@@ -187,7 +202,7 @@ class SyslogManager
      */
     public function removeTarget(string $name): void
     {
-        $target = $this->getTarget($name);
+        $target = $this->findTarget($name);
 
         if (! $target) {
             throw ResourceNotFoundException::for('logging-target', $name);
