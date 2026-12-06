@@ -7,6 +7,20 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+#### Logging — every write method now logs through `MikrotikLogger`
+
+- 77 write methods across 19 managers did not log at all, including 15 destructive ones (`removeRoute`, `deletePool`, `removeAddress`, `deleteLease`, `flushCache`…) that the logging convention requires at `critical`
+- Levels: `critical` for destructive actions (remove / delete / flush); `warning` for enable / disable and security-sensitive writes (router users, firewall and bridge rules, scripts and schedulers, RADIUS, routes, WireGuard peers, wireless access list); `info` (the configured level) for other creates and updates
+- Logs are written only after the router accepts the command — a rejected write is never logged as done
+- Passwords and secrets never reach log context: creates log identifying fields only (name, profile, address…) and updates log the changed field names (`'fields' => ['password']`), never their values
+- Covered managers: ARP, Bridge, DHCP, DNS, Firewall, Hotspot, Interface, IP Address, IP Pool, NTP, PPPoE, Queue, RADIUS, Route, Router Users, Script, Syslog, VPN, Wireless
+
+---
+
 ## [1.8.1] — 2026-12-06
 
 ### Dependencies

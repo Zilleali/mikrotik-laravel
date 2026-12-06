@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * RadiusManager
@@ -99,6 +100,8 @@ class RadiusManager
     {
         $this->validateRequiredKeys($data, ['address', 'secret'], 'radius-server');
         $this->client->query(self::CMD_ADD, $data);
+
+        MikrotikLogger::warning('radius', 'addServer', ['address' => $data['address'] ?? null, 'service' => $data['service'] ?? null]);
     }
 
     /**
@@ -123,6 +126,8 @@ class RadiusManager
             self::CMD_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('radius', 'updateServer', ['address' => $address, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -146,6 +151,8 @@ class RadiusManager
             self::CMD_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('radius', 'removeServer', $address);
     }
 
     /**
@@ -169,6 +176,8 @@ class RadiusManager
             self::CMD_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('radius', 'enableServer', ['address' => $address]);
     }
 
     /**
@@ -192,6 +201,8 @@ class RadiusManager
             self::CMD_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('radius', 'disableServer', ['address' => $address]);
     }
 
     /**
@@ -247,5 +258,7 @@ class RadiusManager
             '/radius/incoming/set',
             ['accept' => 'yes']
         );
+
+        MikrotikLogger::warning('radius', 'enableIncoming', []);
     }
 }

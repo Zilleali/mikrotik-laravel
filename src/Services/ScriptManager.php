@@ -129,6 +129,8 @@ class ScriptManager
         }
 
         $this->client->query(self::CMD_SCRIPT_ADD, $data);
+
+        MikrotikLogger::warning('script', 'addScript', ['name' => $name, 'policy' => $policy]);
     }
 
     /**
@@ -153,6 +155,8 @@ class ScriptManager
             self::CMD_SCRIPT_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('script', 'updateScript', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -281,6 +285,8 @@ class ScriptManager
         }
 
         $this->client->query(self::CMD_SCHED_ADD, $data);
+
+        MikrotikLogger::warning('script', 'addScheduler', ['name' => $name, 'interval' => $interval]);
     }
 
     /**
@@ -304,6 +310,8 @@ class ScriptManager
             self::CMD_SCHED_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('script', 'updateScheduler', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -326,5 +334,7 @@ class ScriptManager
             self::CMD_SCHED_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('script', 'removeScheduler', $name);
     }
 }

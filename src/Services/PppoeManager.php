@@ -100,6 +100,8 @@ class PppoeManager
     {
         $this->validateRequiredKeys($data, ['name', 'password'], 'pppoe-secret');
         $this->client->query(self::CMD_SECRET_ADD, $data);
+
+        MikrotikLogger::info('pppoe', 'createSecret', ['name' => $data['name'] ?? null, 'profile' => $data['profile'] ?? null]);
     }
 
     /**
@@ -124,6 +126,8 @@ class PppoeManager
             self::CMD_SECRET_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::info('pppoe', 'updateSecret', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -357,6 +361,8 @@ class PppoeManager
     public function createProfile(array $data): void
     {
         $this->client->query(self::CMD_PROFILE_ADD, $data);
+
+        MikrotikLogger::info('pppoe', 'createProfile', ['name' => $data['name'] ?? null]);
     }
 
     // =========================================================

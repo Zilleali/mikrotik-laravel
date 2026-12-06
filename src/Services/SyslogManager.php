@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * SyslogManager
@@ -147,6 +148,8 @@ class SyslogManager
         }
 
         $this->client->query(self::CMD_ACTION_ADD, $data);
+
+        MikrotikLogger::info('syslog', 'addRemoteTarget', ['name' => $name, 'remote' => "{$remoteIp}:{$remotePort}"]);
     }
 
     /**
@@ -170,6 +173,8 @@ class SyslogManager
             self::CMD_ACTION_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::info('syslog', 'updateTarget', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -194,6 +199,8 @@ class SyslogManager
             self::CMD_ACTION_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('syslog', 'removeTarget', $name);
     }
 
     // =========================================================
@@ -240,6 +247,8 @@ class SyslogManager
             'topics' => $topics,
             'action' => $action,
         ]);
+
+        MikrotikLogger::info('syslog', 'addRule', ['topics' => $topics, 'action' => $action]);
     }
 
     /**
@@ -264,6 +273,8 @@ class SyslogManager
                     self::CMD_RULE_REMOVE,
                     ['.id' => $id]
                 );
+                MikrotikLogger::critical('syslog', 'removeRule', "{$topics}@{$action}");
+
                 return;
             }
         }

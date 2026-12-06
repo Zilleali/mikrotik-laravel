@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * InterfaceManager
@@ -168,6 +169,8 @@ class InterfaceManager
             self::CMD_ENABLE,
             ['.id' => $interface['.id'] ?? $name]
         );
+
+        MikrotikLogger::warning('interface', 'enableInterface', ['interface' => $name]);
     }
 
     /**
@@ -192,5 +195,7 @@ class InterfaceManager
             self::CMD_DISABLE,
             ['.id' => $interface['.id'] ?? $name]
         );
+
+        MikrotikLogger::warning('interface', 'disableInterface', ['interface' => $name]);
     }
 }

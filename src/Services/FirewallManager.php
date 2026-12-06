@@ -82,6 +82,8 @@ class FirewallManager
     public function addFilterRule(array $data): void
     {
         $this->client->query(self::CMD_FILTER_ADD, $data);
+
+        MikrotikLogger::warning('firewall', 'addFilterRule', ['chain' => $data['chain'] ?? null, 'action' => $data['action'] ?? null]);
     }
 
     /**
@@ -130,6 +132,8 @@ class FirewallManager
     public function addNatRule(array $data): void
     {
         $this->client->query(self::CMD_NAT_ADD, $data);
+
+        MikrotikLogger::warning('firewall', 'addNatRule', ['chain' => $data['chain'] ?? null, 'action' => $data['action'] ?? null]);
     }
 
     // =========================================================
@@ -157,6 +161,8 @@ class FirewallManager
     public function addMangleRule(array $data): void
     {
         $this->client->query(self::CMD_MANGLE_ADD, $data);
+
+        MikrotikLogger::warning('firewall', 'addMangleRule', ['chain' => $data['chain'] ?? null, 'action' => $data['action'] ?? null]);
     }
 
     // =========================================================

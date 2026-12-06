@@ -97,6 +97,8 @@ class QueueManager
     {
         $this->validateRequiredKeys($data, ['name', 'target'], 'simple-queue');
         $this->client->query(self::CMD_SIMPLE_ADD, $data);
+
+        MikrotikLogger::info('queue', 'createSimpleQueue', ['name' => $data['name'], 'target' => $data['target'], 'max-limit' => $data['max-limit'] ?? null]);
     }
 
     /**
@@ -121,6 +123,8 @@ class QueueManager
             self::CMD_SIMPLE_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::info('queue', 'updateQueue', ['name' => $name, 'data' => $data]);
     }
 
     /**
@@ -169,6 +173,8 @@ class QueueManager
             self::CMD_SIMPLE_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('queue', 'enableQueue', ['queue' => $name]);
     }
 
     /**
@@ -192,6 +198,8 @@ class QueueManager
             self::CMD_SIMPLE_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('queue', 'disableQueue', ['queue' => $name]);
     }
 
     // =========================================================
@@ -261,6 +269,8 @@ class QueueManager
     public function createTreeQueue(array $data): void
     {
         $this->client->query(self::CMD_TREE_ADD, $data);
+
+        MikrotikLogger::info('queue', 'createTreeQueue', ['name' => $data['name'] ?? null, 'parent' => $data['parent'] ?? null]);
     }
 
     // =========================================================

@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * IpPoolManager
@@ -85,6 +86,8 @@ class IpPoolManager
     {
         $this->validateRequiredKeys($data, ['name', 'ranges'], 'ip-pool');
         $this->client->query(self::CMD_POOL_ADD, $data);
+
+        MikrotikLogger::info('ip-pool', 'createPool', ['name' => $data['name'] ?? null, 'ranges' => $data['ranges'] ?? null]);
     }
 
     /**
@@ -107,6 +110,8 @@ class IpPoolManager
             self::CMD_POOL_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('ip-pool', 'deletePool', $name);
     }
 
     // =========================================================

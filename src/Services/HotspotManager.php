@@ -99,6 +99,8 @@ class HotspotManager
     {
         $this->validateRequiredKeys($data, ['name', 'password'], 'hotspot-user');
         $this->client->query(self::CMD_USER_ADD, $data);
+
+        MikrotikLogger::info('hotspot', 'createUser', ['name' => $data['name'] ?? null, 'profile' => $data['profile'] ?? null]);
     }
 
     /**
@@ -123,6 +125,8 @@ class HotspotManager
             self::CMD_USER_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::info('hotspot', 'updateUser', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -171,6 +175,8 @@ class HotspotManager
             self::CMD_USER_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('hotspot', 'enableUser', ['user' => $name]);
     }
 
     /**
@@ -194,6 +200,8 @@ class HotspotManager
             self::CMD_USER_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('hotspot', 'disableUser', ['user' => $name]);
     }
 
     // =========================================================
@@ -261,6 +269,8 @@ class HotspotManager
     public function createProfile(array $data): void
     {
         $this->client->query(self::CMD_PROFILE_ADD, $data);
+
+        MikrotikLogger::info('hotspot', 'createProfile', ['name' => $data['name'] ?? null]);
     }
 
     // =========================================================
@@ -305,6 +315,8 @@ class HotspotManager
                 'profile' => $profile,
             ];
         }
+
+        MikrotikLogger::info('hotspot', 'generateVouchers', ['count' => $count, 'profile' => $profile]);
 
         return $vouchers;
     }

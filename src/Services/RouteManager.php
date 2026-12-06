@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * RouteManager
@@ -152,6 +153,8 @@ class RouteManager
         }
 
         $this->client->query(self::CMD_ADD, $data);
+
+        MikrotikLogger::warning('route', 'addRoute', ['destination' => $destination, 'gateway' => $gateway]);
     }
 
     /**
@@ -176,6 +179,8 @@ class RouteManager
             self::CMD_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('route', 'updateRoute', ['destination' => $destination, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -199,6 +204,8 @@ class RouteManager
             self::CMD_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('route', 'removeRoute', $destination);
     }
 
     /**
@@ -222,6 +229,8 @@ class RouteManager
             self::CMD_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('route', 'enableRoute', ['destination' => $destination]);
     }
 
     /**
@@ -248,5 +257,7 @@ class RouteManager
             self::CMD_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('route', 'disableRoute', ['destination' => $destination]);
     }
 }
