@@ -112,4 +112,21 @@ return [
         'include_default' => (bool) env('MIKROTIK_FLEET_INCLUDE_DEFAULT', true),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Wireless
+    |--------------------------------------------------------------------------
+    |
+    | driver — which wireless stack MikroTik::wireless() talks to:
+    |   auto      — detect per router on first use (default)
+    |   wireless  — legacy package, /interface/wireless (RouterOS 6, older hw)
+    |   wifi      — RouterOS 7.13+ WiFi package, /interface/wifi
+    |   wifiwave2 — WiFi package on RouterOS 7.12 and earlier
+    |
+    */
+
+    'wireless' => [
+        'driver' => env('MIKROTIK_WIRELESS_DRIVER', 'auto'),
+    ],
+
 ];

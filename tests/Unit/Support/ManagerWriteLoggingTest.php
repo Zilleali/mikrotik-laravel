@@ -118,6 +118,9 @@ dataset('write methods', [
 
     'dhcp makeLeaseStatic' => [DhcpManager::class, 'makeLeaseStatic', ['AA:BB:CC:DD:EE:01'], 'info', 'dhcp'],
     'dhcp deleteLease' => [DhcpManager::class, 'deleteLease', ['AA:BB:CC:DD:EE:01'], 'warning', 'dhcp'],
+    'dhcp addStaticLease' => [DhcpManager::class, 'addStaticLease', ['10.0.0.50', 'AA:BB:CC:DD:EE:05', 'dhcp-lan'], 'info', 'dhcp'],
+    'dhcp enableServer' => [DhcpManager::class, 'enableServer', ['target'], 'warning', 'dhcp'],
+    'dhcp disableServer' => [DhcpManager::class, 'disableServer', ['target'], 'warning', 'dhcp'],
 
     'dns setServers' => [DnsManager::class, 'setServers', [['8.8.8.8', '1.1.1.1']], 'info', 'dns'],
     'dns enableRemoteRequests' => [DnsManager::class, 'enableRemoteRequests', [], 'warning', 'dns'],

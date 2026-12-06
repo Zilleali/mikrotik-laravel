@@ -24,7 +24,30 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `kickUser(name)` — disconnects **every** session of a user (shared-users > 1) and returns the count; returns 0 instead of throwing when the user is offline. `kickHost()` is unchanged
 - `updateProfile(name, data)` / `deleteProfile(name)` — manage hotspot user profiles; the built-in `default` profile cannot be deleted
 
+#### RouterOS 7 WiFi — `MikroTik::wireless()`
+
+- `WirelessManager` now works with the RouterOS 7 WiFi package (`/interface/wifi`, and `/interface/wifiwave2` on 7.12 and earlier) as well as the legacy `/interface/wireless` package — same methods, no code changes
+- Driver `auto` (default) detects the stack per router on first use, so mixed fleets need no configuration; force one with `MIKROTIK_WIRELESS_DRIVER` (`auto` | `wireless` | `wifi` | `wifiwave2`) or `new WirelessManager($client, 'wifi')`
+- `getDriver()` / `isWifiPackage()` — which stack the router uses
+- On the WiFi package, registration-table rows also expose RouterOS `signal` as `signal-strength`, so code written for the legacy package keeps working
+- New config block: `mikrotik.wireless.driver`
+
+#### DHCP — `MikroTik::dhcp()`
+
+- `addStaticLease(ip, mac, ?server, ?comment)` — reserve an IP for a device
+- `enableServer(name)` / `disableServer(name)`
+
+#### IP Pool utilization — `MikroTik::ipPool()`
+
+- `getUtilization(pool)` — `['pool', 'total', 'used', 'free', 'percent']`; alert before PPPoE / DHCP clients run out of addresses
+- `getAllUtilization()` — every pool, fullest first, in two API calls
+- `countRangeAddresses(ranges)` — size of a RouterOS `ranges` value (single IPs, `a-b` ranges and CIDR prefixes, comma-separated)
+
 ### Fixed
+
+#### DHCP
+
+- `makeLeaseStatic()` sent `/ip/dhcp-server/lease/set`, which RouterOS rejects for dynamic leases — it now uses `/ip/dhcp-server/lease/make-static`
 
 #### Logging — every write method now logs through `MikrotikLogger`
 

@@ -144,4 +144,117 @@ class IpPoolManager
     {
         return count($this->getUsedAddresses($poolName));
     }
+
+    // =========================================================
+    // Utilization
+    // =========================================================
+
+    /**
+     * Pool utilization — how full a pool is. Use it to alert before
+     * PPPoE / DHCP clients start failing to get an address.
+     *
+     * Size is computed from the pool's `ranges` (comma-separated single
+     * IPs, `a-b` ranges and CIDR prefixes). Addresses in a `next-pool`
+     * are not counted. IPv6 ranges are ignored.
+     *
+     * Example:
+     *  $manager->getUtilization('pppoe-pool');
+     *  // ['pool' => 'pppoe-pool', 'total' => 253, 'used' => 212,
+     *  //  'free' => 41, 'percent' => 83.8]
+     *
+     * @param  string $poolName Pool name
+     * @return array{pool: string, total: int, used: int, free: int, percent: float}
+     *
+     * @throws ResourceNotFoundException When the pool does not exist
+     */
+    public function getUtilization(string $poolName): array
+    {
+        $this->validateNotEmpty($poolName, 'pool');
+        $pool = $this->getPool($poolName);
+
+        if (! $pool) {
+            throw ResourceNotFoundException::for('ip-pool', $poolName);
+        }
+
+        return $this->buildUtilization($pool, $this->getUsedCount($poolName));
+    }
+
+    /**
+     * Utilization of every pool, using two API calls in total.
+     *
+     * @return list<array{pool: string, total: int, used: int, free: int, percent: float}>
+     *         Sorted fullest first
+     */
+    public function getAllUtilization(): array
+    {
+        $usedPerPool = [];
+
+        foreach ($this->client->query(self::CMD_USED_PRINT) as $row) {
+            $name = $row['pool'] ?? '';
+            $usedPerPool[$name] = ($usedPerPool[$name] ?? 0) + 1;
+        }
+
+        $result = array_map(
+            fn (array $pool) => $this->buildUtilization($pool, $usedPerPool[$pool['name'] ?? ''] ?? 0),
+            $this->getPools()
+        );
+
+        usort($result, fn ($a, $b) => $b['percent'] <=> $a['percent']);
+
+        return $result;
+    }
+
+    /**
+     * Count the IPv4 addresses described by a RouterOS `ranges` value.
+     *
+     * Accepts e.g. "10.0.0.2-10.0.0.254,10.0.1.0/24,10.0.2.1".
+     * Malformed or IPv6 parts are skipped.
+     *
+     * @param  string $ranges RouterOS pool ranges
+     * @return int            Number of addresses
+     */
+    public function countRangeAddresses(string $ranges): int
+    {
+        $total = 0;
+
+        foreach (array_filter(array_map('trim', explode(',', $ranges))) as $part) {
+            if (str_contains($part, '/')) {
+                [$ip, $prefix] = explode('/', $part, 2);
+
+                if (ip2long($ip) !== false && ctype_digit($prefix) && (int) $prefix <= 32) {
+                    $total += 2 ** (32 - (int) $prefix);
+                }
+
+                continue;
+            }
+
+            [$start, $end] = array_pad(explode('-', $part, 2), 2, $part);
+            $from = ip2long(trim($start));
+            $to = ip2long(trim($end));
+
+            if ($from !== false && $to !== false && $to >= $from) {
+                $total += $to - $from + 1;
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * @param  array<string, string> $pool Row from /ip/pool/print
+     * @param  int                   $used Addresses in use
+     * @return array{pool: string, total: int, used: int, free: int, percent: float}
+     */
+    private function buildUtilization(array $pool, int $used): array
+    {
+        $total = $this->countRangeAddresses($pool['ranges'] ?? '');
+
+        return [
+            'pool' => $pool['name'] ?? '',
+            'total' => $total,
+            'used' => $used,
+            'free' => max(0, $total - $used),
+            'percent' => $total > 0 ? round($used / $total * 100, 1) : 0.0,
+        ];
+    }
 }
