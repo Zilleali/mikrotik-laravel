@@ -7,6 +7,26 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.8.1] — 2026-12-06
+
+### Dependencies
+
+#### Security — lockfile refresh (CI / development only)
+
+- Regenerated `composer.lock`, clearing all 36 advisories reported by `composer audit` (2 high in `laravel/framework`, 1 high in `symfony/yaml`)
+- `laravel/framework` 12.69.3 → 12.75.0
+- `symfony/http-kernel`, `http-foundation`, `filesystem`, `yaml` → 7.4.25; `routing`, `mailer`, `mime` → 7.4.24
+- `livewire/livewire` 4.4.7 → 4.4.11, `laravel/pulse` 1.8.1 → 1.11.0
+- `phpstan/phpstan` 2.2.9 → 2.4.0, `phpstan/phpstan-phpunit` 2.0.21 → 2.1.8, `friendsofphp/php-cs-fixer` 3.95.27 → 3.95.33
+- `composer.json` constraints unchanged — applications installing the package resolve their own versions and are not affected
+
+#### Dependabot
+
+- PRs now target `develop` instead of `main`
+- Minor/patch updates are grouped into one PR per dependency type (production / development), so lockfile-only PRs no longer conflict with each other
+
+---
+
 ## [1.8.0] — 2026-10-04
 
 ### Added

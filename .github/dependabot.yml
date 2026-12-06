@@ -3,6 +3,9 @@ version: 2
 updates:
   - package-ecosystem: "composer"
     directory: "/"
+    # All PRs must target develop (see CONTRIBUTING.md) — main is
+    # release-only and receives dependency updates through the release PR.
+    target-branch: "develop"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -10,6 +13,16 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    # Every update only touches composer.lock, so separate PRs conflict with
+    # each other after the first merge. Group minor/patch bumps into one PR
+    # per dependency type; majors still arrive as individual PRs.
+    groups:
+      production:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+      development:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "laravel/framework"
         update-types: ["version-update:semver-major"]
