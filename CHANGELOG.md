@@ -54,6 +54,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+#### Session events — router name
+
+- `SessionDisconnected` fired by `PppoeManager` (`kickSession()`, `suspend()`, `changeProfile()`) always reported router `default`. It now carries the router the session was dropped on, whether selected with `MikroTik::on('x')`, a one-shot `MikroTik::router('x')`, or `MikroTik::fleet()` — so listeners on a multi-router setup update the right NAS. `PppoeManager` takes an optional second constructor argument `$routerName` (default `'default'`)
+
 #### DHCP
 
 - `makeLeaseStatic()` sent `/ip/dhcp-server/lease/set`, which RouterOS rejects for dynamic leases — it now uses `/ip/dhcp-server/lease/make-static`
