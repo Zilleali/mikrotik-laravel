@@ -1,6 +1,6 @@
 {
     "name": "zilleali/mikrotik-laravel",
-    "description": "MikroTik RouterOS API for Laravel — PPPoE, Hotspot, Queues & Monitoring",
+    "description": "MikroTik RouterOS API for Laravel: PPPoE, Hotspot, Queues, Firewall and RouterOS 7 WiFi, multi-router fleets, billing (plan changes, suspensions) and monitoring. Built for ISPs.",
     "keywords": [
         "mikrotik",
         "routeros",
