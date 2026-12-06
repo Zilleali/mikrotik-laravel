@@ -4,6 +4,7 @@ namespace ZillEAli\MikrotikLaravel\Services;
 
 use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
+use ZillEAli\MikrotikLaravel\Exceptions\ValidationException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
 use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
@@ -42,6 +43,8 @@ class HotspotManager
     private const CMD_ACTIVE_REMOVE = '/ip/hotspot/active/remove';
     private const CMD_PROFILE_PRINT = '/ip/hotspot/user/profile/print';
     private const CMD_PROFILE_ADD = '/ip/hotspot/user/profile/add';
+    private const CMD_PROFILE_SET = '/ip/hotspot/user/profile/set';
+    private const CMD_PROFILE_REMOVE = '/ip/hotspot/user/profile/remove';
 
     /**
      * @param RouterosClient $client Authenticated RouterOS client
@@ -246,6 +249,42 @@ class HotspotManager
         MikrotikLogger::critical('hotspot', 'kickHost', $name);
     }
 
+    /**
+     * Disconnect EVERY active session of a hotspot user.
+     *
+     * Unlike kickHost(), which drops only the first session and throws when
+     * the user is offline, this removes all sessions (users with
+     * shared-users > 1 can be online on several devices) and returns how
+     * many were dropped — 0 when the user is offline. Use it when
+     * suspending or expiring a voucher.
+     *
+     * @param  string $name Hotspot username
+     * @return int          Number of sessions disconnected
+     */
+    public function kickUser(string $name): int
+    {
+        $this->validateNotEmpty($name, 'name');
+        $sessions = $this->client->query(
+            self::CMD_ACTIVE_PRINT,
+            queries: ["user={$name}"]
+        );
+
+        foreach ($sessions as $session) {
+            $this->client->query(
+                self::CMD_ACTIVE_REMOVE,
+                ['.id' => $this->extractId($session, 'hotspot-session')]
+            );
+        }
+
+        $count = count($sessions);
+
+        if ($count > 0) {
+            MikrotikLogger::critical('hotspot', 'kickUser', "{$name} ({$count} sessions)");
+        }
+
+        return $count;
+    }
+
     // =========================================================
     // Profiles
     // =========================================================
@@ -271,6 +310,86 @@ class HotspotManager
         $this->client->query(self::CMD_PROFILE_ADD, $data);
 
         MikrotikLogger::info('hotspot', 'createProfile', ['name' => $data['name'] ?? null]);
+    }
+
+    /**
+     * Update a hotspot user profile — e.g. change a plan's rate-limit.
+     *
+     * Existing sessions keep their old limits until they reconnect;
+     * use kickUser() to apply the change immediately.
+     *
+     * Example:
+     *  $manager->updateProfile('2h', ['rate-limit' => '5M/5M', 'session-timeout' => '2h']);
+     *
+     * @param  string               $name Profile name
+     * @param  array<string, mixed> $data Fields to update (rate-limit, session-timeout, shared-users…)
+     * @return void
+     *
+     * @throws ResourceNotFoundException When the profile does not exist
+     */
+    public function updateProfile(string $name, array $data): void
+    {
+        $this->validateNotEmpty($name, 'name');
+        $profile = $this->findProfile($name);
+
+        $this->client->query(
+            self::CMD_PROFILE_SET,
+            array_merge(['.id' => $this->extractId($profile, 'hotspot-profile')], $data)
+        );
+
+        MikrotikLogger::info('hotspot', 'updateProfile', ['name' => $name, 'fields' => array_keys($data)]);
+    }
+
+    /**
+     * Delete a hotspot user profile.
+     *
+     * The built-in "default" profile cannot be removed. Move users off the
+     * profile first — RouterOS rejects removing a profile that is in use.
+     *
+     * @param  string $name Profile name
+     * @return void
+     *
+     * @throws ValidationException       When asked to delete "default"
+     * @throws ResourceNotFoundException When the profile does not exist
+     */
+    public function deleteProfile(string $name): void
+    {
+        $this->validateNotEmpty($name, 'name');
+
+        if ($name === 'default') {
+            throw new ValidationException(
+                "The built-in 'default' hotspot profile cannot be deleted."
+            );
+        }
+
+        $profile = $this->findProfile($name);
+
+        $this->client->query(
+            self::CMD_PROFILE_REMOVE,
+            ['.id' => $this->extractId($profile, 'hotspot-profile')]
+        );
+
+        MikrotikLogger::critical('hotspot', 'deleteProfile', $name);
+    }
+
+    /**
+     * @param  string $name Profile name
+     * @return array<string, string>
+     *
+     * @throws ResourceNotFoundException When the profile does not exist
+     */
+    private function findProfile(string $name): array
+    {
+        $profiles = $this->client->query(
+            self::CMD_PROFILE_PRINT,
+            queries: ["name={$name}"]
+        );
+
+        if (empty($profiles)) {
+            throw ResourceNotFoundException::for('hotspot-profile', $name);
+        }
+
+        return $profiles[0];
     }
 
     // =========================================================

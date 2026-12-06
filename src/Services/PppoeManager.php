@@ -307,15 +307,210 @@ class PppoeManager
             throw ResourceNotFoundException::for('pppoe-session', $name);
         }
 
-        $session = $sessions[0];
-        $id = $this->extractId($session, 'pppoe-session');
-
-        $this->client->query(
-            self::CMD_ACTIVE_REMOVE,
-            ['.id' => $id]
-        );
+        $this->disconnect($sessions[0], $name, 'manual');
 
         MikrotikLogger::critical('pppoe', 'kickSession', $name);
+    }
+
+    // =========================================================
+    // Subscriber Lifecycle (billing)
+    // =========================================================
+
+    /**
+     * Move a subscriber to another profile (plan upgrade / downgrade).
+     *
+     * RouterOS applies a profile's rate-limit only when a session starts,
+     * so by default an online subscriber is disconnected and reconnects on
+     * the new plan. An offline subscriber is simply updated.
+     *
+     * Example:
+     *  $manager->changeProfile('ali-home', '20mbps');          // upgrade now
+     *  $manager->changeProfile('ali-home', '20mbps', false);   // apply on next login
+     *
+     * @param  string $name    PPPoE username
+     * @param  string $profile Target PPP profile name
+     * @param  bool   $kick    Disconnect an active session so the plan applies immediately
+     * @return bool            True if an active session was disconnected
+     *
+     * @throws \ZillEAli\MikrotikLaravel\Exceptions\ValidationException  When name/profile is empty
+     * @throws ResourceNotFoundException                                  When the secret or profile does not exist
+     */
+    public function changeProfile(string $name, string $profile, bool $kick = true): bool
+    {
+        $this->validateNotEmpty($name, 'name');
+        $this->validateNotEmpty($profile, 'profile');
+        $this->assertProfileExists($profile);
+
+        $secret = $this->getSecret($name);
+
+        if (! $secret) {
+            throw ResourceNotFoundException::for('pppoe-secret', $name);
+        }
+
+        $this->client->query(self::CMD_SECRET_SET, [
+            '.id' => $this->extractId($secret, 'pppoe-secret'),
+            'profile' => $profile,
+        ]);
+
+        $kicked = $kick && $this->disconnectIfOnline($name, 'profile-changed');
+
+        MikrotikLogger::warning('pppoe', 'changeProfile', [
+            'user' => $name,
+            'from' => $secret['profile'] ?? null,
+            'to' => $profile,
+            'kicked' => $kicked,
+        ]);
+
+        return $kicked;
+    }
+
+    /**
+     * Change the profile of many subscribers, continuing past failures.
+     *
+     * The target profile is checked once up front. Each user is then updated
+     * independently — a missing secret is recorded in `failed` instead of
+     * aborting the run, so a nightly billing job always finishes.
+     *
+     * @param  string[] $names   PPPoE usernames
+     * @param  string   $profile Target PPP profile name
+     * @param  bool     $kick    Disconnect active sessions so the plan applies immediately
+     * @return array{succeeded: list<string>, failed: array<string, string>}
+     *                           `failed` maps username => error message
+     *
+     * @throws ResourceNotFoundException When the profile does not exist
+     */
+    public function bulkChangeProfile(array $names, string $profile, bool $kick = true): array
+    {
+        $this->validateNotEmpty($profile, 'profile');
+        $this->assertProfileExists($profile);
+
+        $result = ['succeeded' => [], 'failed' => []];
+
+        foreach ($names as $name) {
+            try {
+                $this->changeProfile($name, $profile, $kick);
+                $result['succeeded'][] = $name;
+            } catch (\Throwable $e) {
+                $result['failed'][$name] = $e->getMessage();
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Suspend a subscriber: disable the secret and disconnect any live session.
+     *
+     * Safe to call for an offline or already-suspended subscriber. Fires
+     * SessionDisconnected with reason "suspended" when a session is dropped.
+     *
+     * For redirect-to-payment-page setups, move the user to a restricted
+     * profile instead: `changeProfile($name, 'suspended')`.
+     *
+     * @param  string $name PPPoE username
+     * @return bool         True if an active session was disconnected
+     *
+     * @throws ResourceNotFoundException When the secret does not exist
+     */
+    public function suspend(string $name): bool
+    {
+        $this->validateNotEmpty($name, 'name');
+        $secret = $this->getSecret($name);
+
+        if (! $secret) {
+            throw ResourceNotFoundException::for('pppoe-secret', $name);
+        }
+
+        $this->client->query(self::CMD_SECRET_DISABLE, [
+            '.id' => $this->extractId($secret, 'pppoe-secret'),
+        ]);
+
+        $kicked = $this->disconnectIfOnline($name, 'suspended');
+
+        MikrotikLogger::critical('pppoe', 'suspend', $name);
+
+        return $kicked;
+    }
+
+    /**
+     * Restore a suspended subscriber by re-enabling the secret.
+     *
+     * Safe to call for a subscriber who is not suspended.
+     *
+     * @param  string $name PPPoE username
+     * @return void
+     *
+     * @throws ResourceNotFoundException When the secret does not exist
+     */
+    public function unsuspend(string $name): void
+    {
+        $this->validateNotEmpty($name, 'name');
+        $secret = $this->getSecret($name);
+
+        if (! $secret) {
+            throw ResourceNotFoundException::for('pppoe-secret', $name);
+        }
+
+        $this->client->query(self::CMD_SECRET_ENABLE, [
+            '.id' => $this->extractId($secret, 'pppoe-secret'),
+        ]);
+
+        MikrotikLogger::warning('pppoe', 'unsuspend', ['user' => $name]);
+    }
+
+    /**
+     * Get every secret assigned to a profile — e.g. all subscribers on a plan.
+     *
+     * @param  string $profile PPP profile name
+     * @return list<array<string, string>> Matching secrets (empty when none)
+     */
+    public function getSecretsByProfile(string $profile): array
+    {
+        $this->validateNotEmpty($profile, 'profile');
+
+        return $this->client->query(
+            self::CMD_SECRET_PRINT,
+            queries: ["profile={$profile}"]
+        );
+    }
+
+    /**
+     * Disconnect the user's active session if there is one.
+     *
+     * @param  string $name   PPPoE username
+     * @param  string $reason SessionDisconnected reason
+     * @return bool           True if a session was disconnected
+     */
+    private function disconnectIfOnline(string $name, string $reason): bool
+    {
+        $sessions = $this->client->query(
+            self::CMD_ACTIVE_PRINT,
+            queries: ["name={$name}"]
+        );
+
+        if (empty($sessions)) {
+            return false;
+        }
+
+        $this->disconnect($sessions[0], $name, $reason);
+
+        return true;
+    }
+
+    /**
+     * Remove an active session and dispatch SessionDisconnected.
+     *
+     * @param  array<string, string> $session Row from /ppp/active/print
+     * @param  string                $name    PPPoE username
+     * @param  string                $reason  manual | suspended | profile-changed
+     * @return void
+     */
+    private function disconnect(array $session, string $name, string $reason): void
+    {
+        $this->client->query(
+            self::CMD_ACTIVE_REMOVE,
+            ['.id' => $this->extractId($session, 'pppoe-session')]
+        );
 
         // Dispatch event — listeners handle notifications/billing
         if (class_exists(\Illuminate\Support\Facades\Event::class)) {
@@ -324,10 +519,28 @@ class PppoeManager
                     username: $name,
                     ip: $session['address'] ?? null,
                     uptime: $session['uptime'] ?? null,
-                    reason: 'manual',
+                    reason: $reason,
                     raw: $session,
                 )
             );
+        }
+    }
+
+    /**
+     * @param  string $profile PPP profile name
+     * @return void
+     *
+     * @throws ResourceNotFoundException When the profile does not exist
+     */
+    private function assertProfileExists(string $profile): void
+    {
+        $profiles = $this->client->query(
+            self::CMD_PROFILE_PRINT,
+            queries: ["name={$profile}"]
+        );
+
+        if (empty($profiles)) {
+            throw ResourceNotFoundException::for('pppoe-profile', $profile);
         }
     }
 

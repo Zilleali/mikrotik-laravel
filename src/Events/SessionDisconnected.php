@@ -31,7 +31,9 @@ class SessionDisconnected
      * @param string      $service   Service type: 'pppoe' or 'hotspot'
      * @param string|null $ip        IP address that was assigned
      * @param string|null $uptime    Session uptime at disconnect e.g. '2h14m'
-     * @param string      $reason    Disconnect reason: 'manual', 'timeout', 'error'
+     * @param string      $reason    Disconnect reason: 'manual', 'timeout', 'error',
+     *                               'suspended' (PppoeManager::suspend),
+     *                               'profile-changed' (PppoeManager::changeProfile)
      * @param array       $raw       Full raw session data from RouterOS
      */
     public function __construct(

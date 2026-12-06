@@ -136,6 +136,9 @@ dataset('write methods', [
     'hotspot enableUser' => [HotspotManager::class, 'enableUser', ['target'], 'warning', 'hotspot'],
     'hotspot disableUser' => [HotspotManager::class, 'disableUser', ['target'], 'warning', 'hotspot'],
     'hotspot createProfile' => [HotspotManager::class, 'createProfile', [['name' => '2h']], 'info', 'hotspot'],
+    'hotspot updateProfile' => [HotspotManager::class, 'updateProfile', ['target', ['rate-limit' => '5M/5M']], 'info', 'hotspot'],
+    'hotspot deleteProfile' => [HotspotManager::class, 'deleteProfile', ['target'], 'warning', 'hotspot'],
+    'hotspot kickUser' => [HotspotManager::class, 'kickUser', ['target'], 'warning', 'hotspot'],
 
     'interface enableInterface' => [InterfaceManager::class, 'enableInterface', ['target'], 'warning', 'interface'],
     'interface disableInterface' => [InterfaceManager::class, 'disableInterface', ['target'], 'warning', 'interface'],
@@ -158,6 +161,9 @@ dataset('write methods', [
     'pppoe createSecret' => [PppoeManager::class, 'createSecret', [['name' => 'ali-home', 'password' => 's3cret', 'profile' => '10mbps']], 'info', 'pppoe'],
     'pppoe updateSecret' => [PppoeManager::class, 'updateSecret', ['target', ['profile' => '20mbps']], 'info', 'pppoe'],
     'pppoe createProfile' => [PppoeManager::class, 'createProfile', [['name' => '10mbps']], 'info', 'pppoe'],
+    'pppoe changeProfile' => [PppoeManager::class, 'changeProfile', ['target', 'target'], 'warning', 'pppoe'],
+    'pppoe suspend' => [PppoeManager::class, 'suspend', ['target'], 'warning', 'pppoe'],
+    'pppoe unsuspend' => [PppoeManager::class, 'unsuspend', ['target'], 'warning', 'pppoe'],
 
     'queue createSimpleQueue' => [QueueManager::class, 'createSimpleQueue', [['name' => 'ali-home', 'target' => '10.0.0.25/32', 'max-limit' => '10M/10M']], 'info', 'queue'],
     'queue updateQueue' => [QueueManager::class, 'updateQueue', ['target', ['max-limit' => '20M/20M']], 'info', 'queue'],
