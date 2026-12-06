@@ -2,7 +2,7 @@
 
 ## Author
 
-Zill E Ali — MTCNA certified ISP engineer, Pakistan.
+Zill E Ali — MTCRE & MTCNA certified ISP Network Engineer, Pakistan.
 GitHub: Zilleali | Email: <zilleali1245@gmail.com> | Website: <https://zilleali.com>
 
 ---

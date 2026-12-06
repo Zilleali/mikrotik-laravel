@@ -9,7 +9,7 @@
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%205-brightgreen)](https://phpstan.org)
 ![Visitors](https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fgithub.com%2FZilleali%2Fmikrotik-laravel&label=Visitors&labelColor=%23555555&countColor=%231D9E75&style=flat)
 
-> **MikroTik RouterOS API for Laravel** — Manage PPPoE, Hotspot, Queues, Firewall & System health from any Laravel application. Built by an [MTCNA-certified](https://zilleali.com) ISP engineer.
+> **MikroTik RouterOS API for Laravel** — Manage PPPoE, Hotspot, Queues, Firewall & System health from any Laravel application. Built by an [MTCRE & MTCNA-certified](https://zilleali.com) ISP engineer.
 
 ---
 
