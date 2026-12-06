@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * BridgeManager
@@ -96,6 +97,8 @@ class BridgeManager
     {
         $this->validateRequiredKeys($data, ['name'], 'bridge');
         $this->client->query(self::CMD_BRIDGE_ADD, $data);
+
+        MikrotikLogger::info('bridge', 'addBridge', ['name' => $data['name'] ?? null]);
     }
 
     /**
@@ -122,6 +125,8 @@ class BridgeManager
             self::CMD_BRIDGE_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('bridge', 'removeBridge', $name);
     }
 
     // =========================================================
@@ -181,6 +186,8 @@ class BridgeManager
     {
         $this->validateRequiredKeys($data, ['bridge', 'interface'], 'bridge-port');
         $this->client->query(self::CMD_PORT_ADD, $data);
+
+        MikrotikLogger::info('bridge', 'addBridgePort', ['bridge' => $data['bridge'] ?? null, 'interface' => $data['interface'] ?? null]);
     }
 
     /**
@@ -207,6 +214,8 @@ class BridgeManager
             self::CMD_PORT_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('bridge', 'removeBridgePort', $interfaceName);
     }
 
     // =========================================================
@@ -275,5 +284,7 @@ class BridgeManager
     public function addBridgeFilter(array $data): void
     {
         $this->client->query(self::CMD_FILTER_ADD, $data);
+
+        MikrotikLogger::warning('bridge', 'addBridgeFilter', ['chain' => $data['chain'] ?? null, 'action' => $data['action'] ?? null]);
     }
 }

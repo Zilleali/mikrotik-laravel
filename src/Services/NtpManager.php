@@ -3,6 +3,7 @@
 namespace ZillEAli\MikrotikLaravel\Services;
 
 use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * NtpManager
@@ -82,6 +83,8 @@ class NtpManager
     public function enable(): void
     {
         $this->client->query(self::CMD_CLIENT_SET, ['enabled' => 'yes']);
+
+        MikrotikLogger::warning('ntp', 'enable', []);
     }
 
     /**
@@ -92,6 +95,8 @@ class NtpManager
     public function disable(): void
     {
         $this->client->query(self::CMD_CLIENT_SET, ['enabled' => 'no']);
+
+        MikrotikLogger::warning('ntp', 'disable', []);
     }
 
     /**
@@ -116,6 +121,8 @@ class NtpManager
         }
 
         $this->client->query(self::CMD_CLIENT_SET, $data);
+
+        MikrotikLogger::info('ntp', 'setServers', ['primary' => $primary, 'secondary' => $secondary]);
     }
 
     /**
@@ -142,6 +149,8 @@ class NtpManager
             'enabled' => 'yes',
             'server-dns-names' => $names,
         ]);
+
+        MikrotikLogger::info('ntp', 'setServersByDns', ['primary' => $primary, 'secondary' => $secondary]);
     }
 
     /**
@@ -189,6 +198,8 @@ class NtpManager
         $this->client->query(self::CMD_CLOCK_SET, [
             'time-zone-name' => $timezone,
         ]);
+
+        MikrotikLogger::info('ntp', 'setTimezone', ['timezone' => $timezone]);
     }
 
     /**

@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * DhcpManager
@@ -123,6 +124,8 @@ class DhcpManager
             self::CMD_LEASE_SET,
             ['.id' => $id, 'address' => $lease['address']]
         );
+
+        MikrotikLogger::info('dhcp', 'makeLeaseStatic', ['mac' => $mac]);
     }
 
     /**
@@ -146,6 +149,8 @@ class DhcpManager
             self::CMD_LEASE_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('dhcp', 'deleteLease', $mac);
     }
 
     // =========================================================

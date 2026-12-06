@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * IpAddressManager
@@ -133,6 +134,8 @@ class IpAddressManager
     {
         $this->validateRequiredKeys($data, ['address', 'interface'], 'ip-address');
         $this->client->query(self::CMD_ADD, $data);
+
+        MikrotikLogger::info('ip-address', 'addAddress', ['address' => $data['address'] ?? null, 'interface' => $data['interface'] ?? null]);
     }
 
     /**
@@ -157,6 +160,8 @@ class IpAddressManager
             self::CMD_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::info('ip-address', 'updateAddress', ['address' => $address, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -180,6 +185,8 @@ class IpAddressManager
             self::CMD_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('ip-address', 'removeAddress', $address);
     }
 
     /**
@@ -203,6 +210,8 @@ class IpAddressManager
             self::CMD_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('ip-address', 'enableAddress', ['address' => $address]);
     }
 
     /**
@@ -226,5 +235,7 @@ class IpAddressManager
             self::CMD_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('ip-address', 'disableAddress', ['address' => $address]);
     }
 }

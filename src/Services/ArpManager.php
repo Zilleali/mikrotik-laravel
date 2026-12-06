@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * ArpManager
@@ -190,6 +191,8 @@ class ArpManager
         }
 
         $this->client->query(self::CMD_ADD, $data);
+
+        MikrotikLogger::info('arp', 'addStaticArp', ['ip' => $ip, 'mac' => $mac, 'interface' => $interface]);
     }
 
     /**
@@ -213,6 +216,8 @@ class ArpManager
             self::CMD_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('arp', 'removeArp', $ip);
     }
 
     /**
@@ -226,5 +231,7 @@ class ArpManager
     public function flushArpCache(): void
     {
         $this->client->query(self::CMD_FLUSH);
+
+        MikrotikLogger::critical('arp', 'flushArpCache', 'arp-cache');
     }
 }

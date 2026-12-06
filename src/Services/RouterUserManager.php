@@ -104,6 +104,8 @@ class RouterUserManager
     {
         $this->validateRequiredKeys($data, ['name', 'password', 'group'], 'router-user');
         $this->client->query(self::CMD_USER_ADD, $data);
+
+        MikrotikLogger::warning('system', 'addUser', ['name' => $data['name'] ?? null, 'group' => $data['group'] ?? null]);
     }
 
     /**
@@ -128,6 +130,8 @@ class RouterUserManager
             self::CMD_USER_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('system', 'updateUser', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -193,6 +197,8 @@ class RouterUserManager
             self::CMD_USER_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('system', 'enableUser', ['user' => $name]);
     }
 
     /**
@@ -218,6 +224,8 @@ class RouterUserManager
             self::CMD_USER_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('system', 'disableUser', ['user' => $name]);
     }
 
     // =========================================================
@@ -253,6 +261,8 @@ class RouterUserManager
             'name' => $name,
             'policy' => $policy,
         ]);
+
+        MikrotikLogger::warning('system', 'addGroup', ['name' => $name, 'policy' => $policy]);
     }
 
     // =========================================================
