@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * BridgeManager
@@ -66,10 +67,25 @@ class BridgeManager
     /**
      * Get a single bridge by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findBridge()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Bridge name e.g. 'bridge1'
      * @return array|null       Bridge data or null if not found
      */
     public function getBridge(string $name): ?array
+    {
+        return $this->findBridge($name);
+    }
+
+    /**
+     * Get a single bridge by name.
+     *
+     * @param  string     $name Bridge name e.g. 'bridge1'
+     * @return array|null       Bridge data or null if not found
+     */
+    public function findBridge(string $name): ?array
     {
         $bridges = $this->client->query(
             self::CMD_BRIDGE_PRINT,
@@ -96,6 +112,8 @@ class BridgeManager
     {
         $this->validateRequiredKeys($data, ['name'], 'bridge');
         $this->client->query(self::CMD_BRIDGE_ADD, $data);
+
+        MikrotikLogger::info('bridge', 'addBridge', ['name' => $data['name'] ?? null]);
     }
 
     /**
@@ -110,7 +128,7 @@ class BridgeManager
     public function removeBridge(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $bridge = $this->getBridge($name);
+        $bridge = $this->findBridge($name);
 
         if (! $bridge) {
             throw ResourceNotFoundException::for('bridge', $name);
@@ -122,6 +140,8 @@ class BridgeManager
             self::CMD_BRIDGE_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('bridge', 'removeBridge', $name);
     }
 
     // =========================================================
@@ -181,6 +201,8 @@ class BridgeManager
     {
         $this->validateRequiredKeys($data, ['bridge', 'interface'], 'bridge-port');
         $this->client->query(self::CMD_PORT_ADD, $data);
+
+        MikrotikLogger::info('bridge', 'addBridgePort', ['bridge' => $data['bridge'] ?? null, 'interface' => $data['interface'] ?? null]);
     }
 
     /**
@@ -207,6 +229,8 @@ class BridgeManager
             self::CMD_PORT_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('bridge', 'removeBridgePort', $interfaceName);
     }
 
     // =========================================================
@@ -275,5 +299,7 @@ class BridgeManager
     public function addBridgeFilter(array $data): void
     {
         $this->client->query(self::CMD_FILTER_ADD, $data);
+
+        MikrotikLogger::warning('bridge', 'addBridgeFilter', ['chain' => $data['chain'] ?? null, 'action' => $data['action'] ?? null]);
     }
 }

@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * RadiusManager
@@ -63,10 +64,25 @@ class RadiusManager
     /**
      * Get a single RADIUS server by IP address.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findServer()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $address RADIUS server IP
      * @return array|null          Server config or null if not found
      */
     public function getServer(string $address): ?array
+    {
+        return $this->findServer($address);
+    }
+
+    /**
+     * Get a single RADIUS server by IP address.
+     *
+     * @param  string     $address RADIUS server IP
+     * @return array|null          Server config or null if not found
+     */
+    public function findServer(string $address): ?array
     {
         $servers = $this->getServers();
 
@@ -99,6 +115,8 @@ class RadiusManager
     {
         $this->validateRequiredKeys($data, ['address', 'secret'], 'radius-server');
         $this->client->query(self::CMD_ADD, $data);
+
+        MikrotikLogger::warning('radius', 'addServer', ['address' => $data['address'] ?? null, 'service' => $data['service'] ?? null]);
     }
 
     /**
@@ -111,7 +129,7 @@ class RadiusManager
     public function updateServer(string $address, array $data): void
     {
         $this->validateNotEmpty($address, 'address');
-        $server = $this->getServer($address);
+        $server = $this->findServer($address);
 
         if (! $server) {
             throw ResourceNotFoundException::for('radius-server', $address);
@@ -123,6 +141,8 @@ class RadiusManager
             self::CMD_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('radius', 'updateServer', ['address' => $address, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -134,7 +154,7 @@ class RadiusManager
     public function removeServer(string $address): void
     {
         $this->validateNotEmpty($address, 'address');
-        $server = $this->getServer($address);
+        $server = $this->findServer($address);
 
         if (! $server) {
             throw ResourceNotFoundException::for('radius-server', $address);
@@ -146,6 +166,8 @@ class RadiusManager
             self::CMD_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('radius', 'removeServer', $address);
     }
 
     /**
@@ -157,7 +179,7 @@ class RadiusManager
     public function enableServer(string $address): void
     {
         $this->validateNotEmpty($address, 'address');
-        $server = $this->getServer($address);
+        $server = $this->findServer($address);
 
         if (! $server) {
             throw ResourceNotFoundException::for('radius-server', $address);
@@ -169,6 +191,8 @@ class RadiusManager
             self::CMD_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('radius', 'enableServer', ['address' => $address]);
     }
 
     /**
@@ -180,7 +204,7 @@ class RadiusManager
     public function disableServer(string $address): void
     {
         $this->validateNotEmpty($address, 'address');
-        $server = $this->getServer($address);
+        $server = $this->findServer($address);
 
         if (! $server) {
             throw ResourceNotFoundException::for('radius-server', $address);
@@ -192,6 +216,8 @@ class RadiusManager
             self::CMD_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('radius', 'disableServer', ['address' => $address]);
     }
 
     /**
@@ -202,7 +228,7 @@ class RadiusManager
      */
     public function isServerActive(string $address): bool
     {
-        $server = $this->getServer($address);
+        $server = $this->findServer($address);
 
         if (! $server) {
             return false;
@@ -247,5 +273,7 @@ class RadiusManager
             '/radius/incoming/set',
             ['accept' => 'yes']
         );
+
+        MikrotikLogger::warning('radius', 'enableIncoming', []);
     }
 }

@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * ArpManager
@@ -60,10 +61,25 @@ class ArpManager
     /**
      * Get ARP entry by IP address.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findArpByIp()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $ip IP address to lookup
      * @return array|null     ARP entry or null if not found
      */
     public function getArpByIp(string $ip): ?array
+    {
+        return $this->findArpByIp($ip);
+    }
+
+    /**
+     * Get ARP entry by IP address.
+     *
+     * @param  string     $ip IP address to lookup
+     * @return array|null     ARP entry or null if not found
+     */
+    public function findArpByIp(string $ip): ?array
     {
         $table = $this->getArpTable();
 
@@ -79,10 +95,25 @@ class ArpManager
     /**
      * Get ARP entry by MAC address.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findArpByMac()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $mac MAC address e.g. 'AA:BB:CC:DD:EE:FF'
      * @return array|null      ARP entry or null if not found
      */
     public function getArpByMac(string $mac): ?array
+    {
+        return $this->findArpByMac($mac);
+    }
+
+    /**
+     * Get ARP entry by MAC address.
+     *
+     * @param  string     $mac MAC address e.g. 'AA:BB:CC:DD:EE:FF'
+     * @return array|null      ARP entry or null if not found
+     */
+    public function findArpByMac(string $mac): ?array
     {
         $table = $this->getArpTable();
 
@@ -131,14 +162,46 @@ class ArpManager
      *
      * Useful for ISP billing — identify device by IP.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findMacByIp()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string      $ip IP address to lookup
      * @return string|null     MAC address or null if not found
      */
     public function getMacByIp(string $ip): ?string
     {
-        $entry = $this->getArpByIp($ip);
+        return $this->findMacByIp($ip);
+    }
+
+    /**
+     * Get MAC address for a given IP from ARP table.
+     *
+     * Useful for ISP billing — identify device by IP.
+     *
+     * @param  string      $ip IP address to lookup
+     * @return string|null     MAC address or null if not found
+     */
+    public function findMacByIp(string $ip): ?string
+    {
+        $entry = $this->findArpByIp($ip);
 
         return $entry['mac-address'] ?? null;
+    }
+
+    /**
+     * Get IP address for a given MAC from ARP table.
+     *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findIpByMac()
+     * for a lookup that may legitimately return null.
+     *
+     * @param  string      $mac MAC address to lookup
+     * @return string|null      IP address or null if not found
+     */
+    public function getIpByMac(string $mac): ?string
+    {
+        return $this->findIpByMac($mac);
     }
 
     /**
@@ -147,9 +210,9 @@ class ArpManager
      * @param  string      $mac MAC address to lookup
      * @return string|null      IP address or null if not found
      */
-    public function getIpByMac(string $mac): ?string
+    public function findIpByMac(string $mac): ?string
     {
-        $entry = $this->getArpByMac($mac);
+        $entry = $this->findArpByMac($mac);
 
         return $entry['address'] ?? null;
     }
@@ -190,6 +253,8 @@ class ArpManager
         }
 
         $this->client->query(self::CMD_ADD, $data);
+
+        MikrotikLogger::info('arp', 'addStaticArp', ['ip' => $ip, 'mac' => $mac, 'interface' => $interface]);
     }
 
     /**
@@ -201,7 +266,7 @@ class ArpManager
     public function removeArp(string $ip): void
     {
         $this->validateIp($ip, 'address');
-        $entry = $this->getArpByIp($ip);
+        $entry = $this->findArpByIp($ip);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('arp-entry', $ip);
@@ -213,6 +278,8 @@ class ArpManager
             self::CMD_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('arp', 'removeArp', $ip);
     }
 
     /**
@@ -226,5 +293,7 @@ class ArpManager
     public function flushArpCache(): void
     {
         $this->client->query(self::CMD_FLUSH);
+
+        MikrotikLogger::critical('arp', 'flushArpCache', 'arp-cache');
     }
 }

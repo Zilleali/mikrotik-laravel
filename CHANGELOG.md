@@ -7,6 +7,76 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.9.0] — 2026-12-06
+
+### Added
+
+#### Subscriber lifecycle — PPPoE (`MikroTik::pppoe()`)
+
+- `changeProfile(name, profile, kick = true)` — plan upgrade / downgrade; checks the profile exists, and disconnects an online subscriber so the new rate-limit applies immediately (RouterOS only applies a profile at session start). Returns whether a session was dropped; offline subscribers are just updated
+- `bulkChangeProfile(names, profile, kick = true)` — checks the profile once, then updates each user independently and returns `['succeeded' => [...], 'failed' => [name => error]]`, so one missing user never aborts a billing run
+- `suspend(name)` / `unsuspend(name)` — disable / enable the secret and drop any live session; safe for offline or already-suspended subscribers
+- `getSecretsByProfile(profile)` — every subscriber on a plan
+- `SessionDisconnected` now carries reason `suspended` or `profile-changed` for these disconnects (`manual` for `kickSession()`)
+
+#### Subscriber lifecycle — Hotspot (`MikroTik::hotspot()`)
+
+- `kickUser(name)` — disconnects **every** session of a user (shared-users > 1) and returns the count; returns 0 instead of throwing when the user is offline. `kickHost()` is unchanged
+- `updateProfile(name, data)` / `deleteProfile(name)` — manage hotspot user profiles; the built-in `default` profile cannot be deleted
+
+#### RouterOS 7 WiFi — `MikroTik::wireless()`
+
+- `WirelessManager` now works with the RouterOS 7 WiFi package (`/interface/wifi`, and `/interface/wifiwave2` on 7.12 and earlier) as well as the legacy `/interface/wireless` package — same methods, no code changes
+- Driver `auto` (default) detects the stack per router on first use, so mixed fleets need no configuration; force one with `MIKROTIK_WIRELESS_DRIVER` (`auto` | `wireless` | `wifi` | `wifiwave2`) or `new WirelessManager($client, 'wifi')`
+- `getDriver()` / `isWifiPackage()` — which stack the router uses
+- On the WiFi package, registration-table rows also expose RouterOS `signal` as `signal-strength`, so code written for the legacy package keeps working
+- New config block: `mikrotik.wireless.driver`
+
+#### DHCP — `MikroTik::dhcp()`
+
+- `addStaticLease(ip, mac, ?server, ?comment)` — reserve an IP for a device
+- `enableServer(name)` / `disableServer(name)`
+
+#### IP Pool utilization — `MikroTik::ipPool()`
+
+- `getUtilization(pool)` — `['pool', 'total', 'used', 'free', 'percent']`; alert before PPPoE / DHCP clients run out of addresses
+- `getAllUtilization()` — every pool, fullest first, in two API calls
+- `countRangeAddresses(ranges)` — size of a RouterOS `ranges` value (single IPs, `a-b` ranges and CIDR prefixes, comma-separated)
+
+#### Nullable `findX()` lookups
+
+- Every lookup that returns null when nothing matches now has a `findX()` twin with the same signature: `findSecret()`, `findSecretByIp()`, `findUser()` (Hotspot and Router Users), `findSimpleQueue()`, `findPool()`, `findBridge()`, `findLeaseByMac()`, `findLeaseByIp()`, `findStaticEntry()`, `findInterface()`, `findAddress()`, `findServer()`, `findDefaultRoute()`, `findRouteByDestination()`, `findScript()`, `findScheduler()`, `findUserSession()`, `findTarget()`, `findArpByIp()`, `findArpByMac()`, `findMacByIp()`, `findIpByMac()`, `findPppoeUserUsage()` (24 methods)
+- Use `findX()` when "not found" is a normal outcome; the package's own internal lookups now use them
+
+### Deprecated
+
+- **`getX()` returning null** for the 24 lookups above. In 1.x nothing changes — `getX()` delegates to `findX()` and still returns null. From **v2.0** `getX()` throws `ResourceNotFoundException` when nothing is found, as the package convention requires. To prepare, switch `if (! $x = ...->getX())` checks to `findX()`. (`SystemManager::getTemperature()` is not affected: null means the router has no sensor.)
+
+### Fixed
+
+#### Logging configuration
+
+- `config/mikrotik.php` had no `logging` block, so `MIKROTIK_LOG_ENABLED`, `MIKROTIK_LOG_CHANNEL` and `MIKROTIK_LOG_LEVEL` had no effect — package logging was always on, to `stack`, at `info`. The block now ships with the config. **If you published the config before v1.9.0**, add the `logging` block or republish (`php artisan vendor:publish --tag=mikrotik-config --force`)
+- `MIKROTIK_LOG_LEVEL` sets the level for routine writes; set it to `debug` to keep them out of an `info`-threshold channel. Destructive actions always log at warning
+
+#### Session events — router name
+
+- `SessionDisconnected` fired by `PppoeManager` (`kickSession()`, `suspend()`, `changeProfile()`) always reported router `default`. It now carries the router the session was dropped on, whether selected with `MikroTik::on('x')`, a one-shot `MikroTik::router('x')`, or `MikroTik::fleet()` — so listeners on a multi-router setup update the right NAS. `PppoeManager` takes an optional second constructor argument `$routerName` (default `'default'`)
+
+#### DHCP
+
+- `makeLeaseStatic()` sent `/ip/dhcp-server/lease/set`, which RouterOS rejects for dynamic leases — it now uses `/ip/dhcp-server/lease/make-static`
+
+#### Logging — every write method now logs through `MikrotikLogger`
+
+- 77 write methods across 19 managers did not log at all, including 15 destructive ones (`removeRoute`, `deletePool`, `removeAddress`, `deleteLease`, `flushCache`…) that the logging convention requires at `critical`
+- Levels: `critical` for destructive actions (remove / delete / flush); `warning` for enable / disable and security-sensitive writes (router users, firewall and bridge rules, scripts and schedulers, RADIUS, routes, WireGuard peers, wireless access list); `info` (the configured level) for other creates and updates
+- Logs are written only after the router accepts the command — a rejected write is never logged as done
+- Passwords and secrets never reach log context: creates log identifying fields only (name, profile, address…) and updates log the changed field names (`'fields' => ['password']`), never their values
+- Covered managers: ARP, Bridge, DHCP, DNS, Firewall, Hotspot, Interface, IP Address, IP Pool, NTP, PPPoE, Queue, RADIUS, Route, Router Users, Script, Syslog, VPN, Wireless
+
+---
+
 ## [1.8.1] — 2026-12-06
 
 ### Dependencies

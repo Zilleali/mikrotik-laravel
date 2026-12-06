@@ -66,10 +66,25 @@ class QueueManager
     /**
      * Get a single simple queue by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findSimpleQueue()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Queue name
      * @return array|null       Queue data or null if not found
      */
     public function getSimpleQueue(string $name): ?array
+    {
+        return $this->findSimpleQueue($name);
+    }
+
+    /**
+     * Get a single simple queue by name.
+     *
+     * @param  string     $name Queue name
+     * @return array|null       Queue data or null if not found
+     */
+    public function findSimpleQueue(string $name): ?array
     {
         $queues = $this->client->query(
             self::CMD_SIMPLE_PRINT,
@@ -97,6 +112,8 @@ class QueueManager
     {
         $this->validateRequiredKeys($data, ['name', 'target'], 'simple-queue');
         $this->client->query(self::CMD_SIMPLE_ADD, $data);
+
+        MikrotikLogger::info('queue', 'createSimpleQueue', ['name' => $data['name'], 'target' => $data['target'], 'max-limit' => $data['max-limit'] ?? null]);
     }
 
     /**
@@ -109,7 +126,7 @@ class QueueManager
     public function updateQueue(string $name, array $data): void
     {
         $this->validateNotEmpty($name, 'name');
-        $queue = $this->getSimpleQueue($name);
+        $queue = $this->findSimpleQueue($name);
 
         if (! $queue) {
             throw ResourceNotFoundException::for('simple-queue', $name);
@@ -121,6 +138,8 @@ class QueueManager
             self::CMD_SIMPLE_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::info('queue', 'updateQueue', ['name' => $name, 'data' => $data]);
     }
 
     /**
@@ -132,7 +151,7 @@ class QueueManager
     public function deleteQueue(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $queue = $this->getSimpleQueue($name);
+        $queue = $this->findSimpleQueue($name);
 
         if (! $queue) {
             throw ResourceNotFoundException::for('simple-queue', $name);
@@ -157,7 +176,7 @@ class QueueManager
     public function enableQueue(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $queue = $this->getSimpleQueue($name);
+        $queue = $this->findSimpleQueue($name);
 
         if (! $queue) {
             throw ResourceNotFoundException::for('simple-queue', $name);
@@ -169,6 +188,8 @@ class QueueManager
             self::CMD_SIMPLE_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('queue', 'enableQueue', ['queue' => $name]);
     }
 
     /**
@@ -180,7 +201,7 @@ class QueueManager
     public function disableQueue(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $queue = $this->getSimpleQueue($name);
+        $queue = $this->findSimpleQueue($name);
 
         if (! $queue) {
             throw ResourceNotFoundException::for('simple-queue', $name);
@@ -192,6 +213,8 @@ class QueueManager
             self::CMD_SIMPLE_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('queue', 'disableQueue', ['queue' => $name]);
     }
 
     // =========================================================
@@ -261,6 +284,8 @@ class QueueManager
     public function createTreeQueue(array $data): void
     {
         $this->client->query(self::CMD_TREE_ADD, $data);
+
+        MikrotikLogger::info('queue', 'createTreeQueue', ['name' => $data['name'] ?? null, 'parent' => $data['parent'] ?? null]);
     }
 
     // =========================================================

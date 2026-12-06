@@ -68,10 +68,25 @@ class ScriptManager
     /**
      * Get a single script by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findScript()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Script name
      * @return array|null       Script data or null if not found
      */
     public function getScript(string $name): ?array
+    {
+        return $this->findScript($name);
+    }
+
+    /**
+     * Get a single script by name.
+     *
+     * @param  string     $name Script name
+     * @return array|null       Script data or null if not found
+     */
+    public function findScript(string $name): ?array
     {
         $scripts = $this->getScripts();
 
@@ -129,6 +144,8 @@ class ScriptManager
         }
 
         $this->client->query(self::CMD_SCRIPT_ADD, $data);
+
+        MikrotikLogger::warning('script', 'addScript', ['name' => $name, 'policy' => $policy]);
     }
 
     /**
@@ -141,7 +158,7 @@ class ScriptManager
     public function updateScript(string $name, array $data): void
     {
         $this->validateNotEmpty($name, 'name');
-        $script = $this->getScript($name);
+        $script = $this->findScript($name);
 
         if (! $script) {
             throw ResourceNotFoundException::for('script', $name);
@@ -153,6 +170,8 @@ class ScriptManager
             self::CMD_SCRIPT_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('script', 'updateScript', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -164,7 +183,7 @@ class ScriptManager
     public function removeScript(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $script = $this->getScript($name);
+        $script = $this->findScript($name);
 
         if (! $script) {
             throw ResourceNotFoundException::for('script', $name);
@@ -192,7 +211,7 @@ class ScriptManager
     public function runScript(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $script = $this->getScript($name);
+        $script = $this->findScript($name);
 
         if (! $script) {
             throw ResourceNotFoundException::for('script', $name);
@@ -225,10 +244,25 @@ class ScriptManager
     /**
      * Get a single scheduler by name.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findScheduler()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Scheduler name
      * @return array|null       Scheduler data or null if not found
      */
     public function getScheduler(string $name): ?array
+    {
+        return $this->findScheduler($name);
+    }
+
+    /**
+     * Get a single scheduler by name.
+     *
+     * @param  string     $name Scheduler name
+     * @return array|null       Scheduler data or null if not found
+     */
+    public function findScheduler(string $name): ?array
     {
         $schedulers = $this->getSchedulers();
 
@@ -281,6 +315,8 @@ class ScriptManager
         }
 
         $this->client->query(self::CMD_SCHED_ADD, $data);
+
+        MikrotikLogger::warning('script', 'addScheduler', ['name' => $name, 'interval' => $interval]);
     }
 
     /**
@@ -292,7 +328,7 @@ class ScriptManager
      */
     public function updateScheduler(string $name, array $data): void
     {
-        $scheduler = $this->getScheduler($name);
+        $scheduler = $this->findScheduler($name);
 
         if (! $scheduler) {
             throw ResourceNotFoundException::for('scheduler', $name);
@@ -304,6 +340,8 @@ class ScriptManager
             self::CMD_SCHED_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('script', 'updateScheduler', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -314,7 +352,7 @@ class ScriptManager
      */
     public function removeScheduler(string $name): void
     {
-        $scheduler = $this->getScheduler($name);
+        $scheduler = $this->findScheduler($name);
 
         if (! $scheduler) {
             throw ResourceNotFoundException::for('scheduler', $name);
@@ -326,5 +364,7 @@ class ScriptManager
             self::CMD_SCHED_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('script', 'removeScheduler', $name);
     }
 }

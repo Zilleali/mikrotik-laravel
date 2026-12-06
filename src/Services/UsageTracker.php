@@ -87,10 +87,28 @@ class UsageTracker
      * Returns current session TX/RX bytes with MB/GB conversions.
      * Returns null if user is not currently connected.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findPppoeUserUsage()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $username PPPoE username
      * @return array|null           Usage data or null if offline
      */
     public function getPppoeUserUsage(string $username): ?array
+    {
+        return $this->findPppoeUserUsage($username);
+    }
+
+    /**
+     * Get real-time usage for a specific PPPoE user.
+     *
+     * Returns current session TX/RX bytes with MB/GB conversions.
+     * Returns null if user is not currently connected.
+     *
+     * @param  string     $username PPPoE username
+     * @return array|null           Usage data or null if offline
+     */
+    public function findPppoeUserUsage(string $username): ?array
     {
         $sessions = $this->client->query(self::CMD_PPPOE_ACTIVE);
 

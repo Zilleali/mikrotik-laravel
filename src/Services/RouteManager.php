@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * RouteManager
@@ -76,11 +77,40 @@ class RouteManager
     /**
      * Get the default route (0.0.0.0/0).
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findDefaultRoute()
+     * for a lookup that may legitimately return null.
+     *
      * @return array|null Default route or null if not configured
      */
     public function getDefaultRoute(): ?array
     {
-        return $this->getRouteByDestination('0.0.0.0/0');
+        return $this->findDefaultRoute();
+    }
+
+    /**
+     * Get the default route (0.0.0.0/0).
+     *
+     * @return array|null Default route or null if not configured
+     */
+    public function findDefaultRoute(): ?array
+    {
+        return $this->findRouteByDestination('0.0.0.0/0');
+    }
+
+    /**
+     * Get a route by destination network.
+     *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findRouteByDestination()
+     * for a lookup that may legitimately return null.
+     *
+     * @param  string     $destination CIDR e.g. '192.168.2.0/24'
+     * @return array|null              Route data or null if not found
+     */
+    public function getRouteByDestination(string $destination): ?array
+    {
+        return $this->findRouteByDestination($destination);
     }
 
     /**
@@ -89,7 +119,7 @@ class RouteManager
      * @param  string     $destination CIDR e.g. '192.168.2.0/24'
      * @return array|null              Route data or null if not found
      */
-    public function getRouteByDestination(string $destination): ?array
+    public function findRouteByDestination(string $destination): ?array
     {
         $routes = $this->getRoutes();
 
@@ -152,6 +182,8 @@ class RouteManager
         }
 
         $this->client->query(self::CMD_ADD, $data);
+
+        MikrotikLogger::warning('route', 'addRoute', ['destination' => $destination, 'gateway' => $gateway]);
     }
 
     /**
@@ -164,7 +196,7 @@ class RouteManager
     public function updateRoute(string $destination, array $data): void
     {
         $this->validateCidr($destination, 'dst-address');
-        $route = $this->getRouteByDestination($destination);
+        $route = $this->findRouteByDestination($destination);
 
         if (! $route) {
             throw ResourceNotFoundException::for('route', $destination);
@@ -176,6 +208,8 @@ class RouteManager
             self::CMD_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::warning('route', 'updateRoute', ['destination' => $destination, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -187,7 +221,7 @@ class RouteManager
     public function removeRoute(string $destination): void
     {
         $this->validateCidr($destination, 'dst-address');
-        $route = $this->getRouteByDestination($destination);
+        $route = $this->findRouteByDestination($destination);
 
         if (! $route) {
             throw ResourceNotFoundException::for('route', $destination);
@@ -199,6 +233,8 @@ class RouteManager
             self::CMD_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('route', 'removeRoute', $destination);
     }
 
     /**
@@ -210,7 +246,7 @@ class RouteManager
     public function enableRoute(string $destination): void
     {
         $this->validateCidr($destination, 'dst-address');
-        $route = $this->getRouteByDestination($destination);
+        $route = $this->findRouteByDestination($destination);
 
         if (! $route) {
             throw ResourceNotFoundException::for('route', $destination);
@@ -222,6 +258,8 @@ class RouteManager
             self::CMD_ENABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('route', 'enableRoute', ['destination' => $destination]);
     }
 
     /**
@@ -236,7 +274,7 @@ class RouteManager
     public function disableRoute(string $destination): void
     {
         $this->validateCidr($destination, 'dst-address');
-        $route = $this->getRouteByDestination($destination);
+        $route = $this->findRouteByDestination($destination);
 
         if (! $route) {
             throw ResourceNotFoundException::for('route', $destination);
@@ -248,5 +286,7 @@ class RouteManager
             self::CMD_DISABLE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::warning('route', 'disableRoute', ['destination' => $destination]);
     }
 }

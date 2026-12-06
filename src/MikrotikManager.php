@@ -362,10 +362,18 @@ class MikrotikManager
     // Service Managers
     // =========================================================
 
-    /** @return PppoeManager */
+    /**
+     * PPPoE manager. The router name is read before getClient() resets a
+     * one-shot router('x') selection, so session events fired by the
+     * manager (kick, suspend, plan change) carry the router they ran on.
+     *
+     * @return PppoeManager
+     */
     public function pppoe(): PppoeManager
     {
-        return new PppoeManager($this->getClient());
+        $router = $this->currentRouterName();
+
+        return new PppoeManager($this->getClient(), $router);
     }
 
     /** @return HotspotManager */
@@ -404,10 +412,18 @@ class MikrotikManager
         return new DhcpManager($this->getClient());
     }
 
-    /** @return WirelessManager */
+    /**
+     * Wireless manager — legacy /interface/wireless or the RouterOS 7 WiFi
+     * package, auto-detected per router unless `wireless.driver` is set.
+     *
+     * @return WirelessManager
+     */
     public function wireless(): WirelessManager
     {
-        return new WirelessManager($this->getClient());
+        return new WirelessManager(
+            $this->getClient(),
+            (string) ($this->config['wireless']['driver'] ?? WirelessManager::DRIVER_AUTO),
+        );
     }
 
     /** @return IpPoolManager */

@@ -109,6 +109,8 @@ class VpnManager
     {
         $this->validateRequiredKeys($data, ['interface', 'public-key', 'allowed-address'], 'wireguard-peer');
         $this->client->query(self::CMD_WG_PEER_ADD, $data);
+
+        MikrotikLogger::warning('vpn', 'addWireGuardPeer', ['interface' => $data['interface'] ?? null, 'allowed-address' => $data['allowed-address'] ?? null]);
     }
 
     /**

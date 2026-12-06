@@ -66,6 +66,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Logging
+    |--------------------------------------------------------------------------
+    |
+    | MikrotikLogger writes every manager write (create / update / delete /
+    | kick / suspend…) and connection events to a Laravel log channel.
+    |
+    | enabled — false turns all package logging off
+    | channel — any channel from config/logging.php
+    | level   — level used for routine writes (creates / updates). Destructive
+    |           actions always log at warning and errors at error, whatever
+    |           this is set to. Set to 'debug' to keep routine writes out of
+    |           a channel whose threshold is 'info' or higher.
+    |
+    */
+
+    'logging' => [
+        'enabled' => (bool) env('MIKROTIK_LOG_ENABLED', true),
+        'channel' => env('MIKROTIK_LOG_CHANNEL', 'stack'),
+        'level' => env('MIKROTIK_LOG_LEVEL', 'info'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Multiple Routers
     |--------------------------------------------------------------------------
     |
@@ -110,6 +133,23 @@ return [
 
     'fleet' => [
         'include_default' => (bool) env('MIKROTIK_FLEET_INCLUDE_DEFAULT', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Wireless
+    |--------------------------------------------------------------------------
+    |
+    | driver — which wireless stack MikroTik::wireless() talks to:
+    |   auto      — detect per router on first use (default)
+    |   wireless  — legacy package, /interface/wireless (RouterOS 6, older hw)
+    |   wifi      — RouterOS 7.13+ WiFi package, /interface/wifi
+    |   wifiwave2 — WiFi package on RouterOS 7.12 and earlier
+    |
+    */
+
+    'wireless' => [
+        'driver' => env('MIKROTIK_WIRELESS_DRIVER', 'auto'),
     ],
 
 ];

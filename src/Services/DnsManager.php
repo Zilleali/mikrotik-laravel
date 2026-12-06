@@ -6,6 +6,7 @@ use ZillEAli\MikrotikLaravel\Connections\RouterosClient;
 use ZillEAli\MikrotikLaravel\Exceptions\ResourceNotFoundException;
 use ZillEAli\MikrotikLaravel\Support\HasIdValidation;
 use ZillEAli\MikrotikLaravel\Support\HasValidation;
+use ZillEAli\MikrotikLaravel\Support\MikrotikLogger;
 
 /**
  * DnsManager
@@ -79,6 +80,8 @@ class DnsManager
         $this->client->query(self::CMD_SET, [
             'servers' => implode(',', $servers),
         ]);
+
+        MikrotikLogger::info('dns', 'setServers', ['servers' => $servers]);
     }
 
     /**
@@ -91,6 +94,8 @@ class DnsManager
         $this->client->query(self::CMD_SET, [
             'allow-remote-requests' => 'yes',
         ]);
+
+        MikrotikLogger::warning('dns', 'enableRemoteRequests', []);
     }
 
     /**
@@ -103,6 +108,8 @@ class DnsManager
         $this->client->query(self::CMD_SET, [
             'allow-remote-requests' => 'no',
         ]);
+
+        MikrotikLogger::warning('dns', 'disableRemoteRequests', []);
     }
 
     /**
@@ -141,6 +148,8 @@ class DnsManager
     public function flushCache(): void
     {
         $this->client->query(self::CMD_FLUSH);
+
+        MikrotikLogger::critical('dns', 'flushCache', 'dns-cache');
     }
 
     // =========================================================
@@ -160,10 +169,25 @@ class DnsManager
     /**
      * Get a single static DNS entry by hostname.
      *
+     * Returning null is deprecated — from v2.0 this method throws
+     * ResourceNotFoundException when nothing is found. Use findStaticEntry()
+     * for a lookup that may legitimately return null.
+     *
      * @param  string     $name Hostname e.g. 'router.local'
      * @return array|null       Entry data or null if not found
      */
     public function getStaticEntry(string $name): ?array
+    {
+        return $this->findStaticEntry($name);
+    }
+
+    /**
+     * Get a single static DNS entry by hostname.
+     *
+     * @param  string     $name Hostname e.g. 'router.local'
+     * @return array|null       Entry data or null if not found
+     */
+    public function findStaticEntry(string $name): ?array
     {
         $entries = $this->getStaticEntries();
 
@@ -212,6 +236,8 @@ class DnsManager
         }
 
         $this->client->query(self::CMD_STATIC_ADD, $data);
+
+        MikrotikLogger::info('dns', 'addStaticEntry', ['name' => $name, 'address' => $address]);
     }
 
     /**
@@ -224,7 +250,7 @@ class DnsManager
     public function updateStaticEntry(string $name, array $data): void
     {
         $this->validateNotEmpty($name, 'name');
-        $entry = $this->getStaticEntry($name);
+        $entry = $this->findStaticEntry($name);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('dns-static-entry', $name);
@@ -236,6 +262,8 @@ class DnsManager
             self::CMD_STATIC_SET,
             array_merge(['.id' => $id], $data)
         );
+
+        MikrotikLogger::info('dns', 'updateStaticEntry', ['name' => $name, 'fields' => array_keys($data)]);
     }
 
     /**
@@ -247,7 +275,7 @@ class DnsManager
     public function removeStaticEntry(string $name): void
     {
         $this->validateNotEmpty($name, 'name');
-        $entry = $this->getStaticEntry($name);
+        $entry = $this->findStaticEntry($name);
 
         if (! $entry) {
             throw ResourceNotFoundException::for('dns-static-entry', $name);
@@ -259,6 +287,8 @@ class DnsManager
             self::CMD_STATIC_REMOVE,
             ['.id' => $id]
         );
+
+        MikrotikLogger::critical('dns', 'removeStaticEntry', $name);
     }
 
     /**
