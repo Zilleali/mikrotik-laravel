@@ -2,7 +2,7 @@
 
 ## Author
 
-Zill E Ali — MTCNA certified ISP engineer, Pakistan.
+Zill E Ali — MTCRE & MTCNA certified ISP Network Engineer, Pakistan.
 GitHub: Zilleali | Email: <zilleali1245@gmail.com> | Website: <https://zilleali.com>
 
 ---
@@ -84,9 +84,11 @@ bandwidth control), not just generic API wrapping.
 **GitHub:** <https://github.com/Zilleali/mikrotik-laravel>
 **Docs:** <https://github.com/Zilleali/mikrotik-laravel/wiki> — the Wiki is
 the canonical documentation; README is a short landing page only
-**Current stable:** v1.8.0 (2026-10-04) — verify with
+**Current stable:** v1.8.1 (2026-12-06) — verify with
 `git tag --sort=-v:refname` before stating a version anywhere
-**In progress:** nothing — next milestone not yet decided
+**In progress:** v1.9.0 — enhancements to existing managers: logging
+consistency, subscriber lifecycle (PPPoE/Hotspot), RouterOS 7 `/interface/wifi`,
+DHCP/IP Pool gaps, nullable `findX()` twins with `getX()` null-return deprecated
 
 ---
 
