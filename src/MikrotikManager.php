@@ -362,10 +362,18 @@ class MikrotikManager
     // Service Managers
     // =========================================================
 
-    /** @return PppoeManager */
+    /**
+     * PPPoE manager. The router name is read before getClient() resets a
+     * one-shot router('x') selection, so session events fired by the
+     * manager (kick, suspend, plan change) carry the router they ran on.
+     *
+     * @return PppoeManager
+     */
     public function pppoe(): PppoeManager
     {
-        return new PppoeManager($this->getClient());
+        $router = $this->currentRouterName();
+
+        return new PppoeManager($this->getClient(), $router);
     }
 
     /** @return HotspotManager */

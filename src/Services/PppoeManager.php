@@ -44,10 +44,13 @@ class PppoeManager
     private const CMD_PROFILE_ADD = '/ppp/profile/add';
 
     /**
-     * @param RouterosClient $client Authenticated RouterOS client
+     * @param RouterosClient $client     Authenticated RouterOS client
+     * @param string         $routerName Router the client is connected to —
+     *                                   carried by SessionDisconnected events
      */
     public function __construct(
-        protected RouterosClient $client
+        protected RouterosClient $client,
+        protected string $routerName = 'default',
     ) {
     }
 
@@ -549,6 +552,8 @@ class PppoeManager
             \Illuminate\Support\Facades\Event::dispatch(
                 new \ZillEAli\MikrotikLaravel\Events\SessionDisconnected(
                     username: $name,
+                    router: $this->routerName,
+                    service: 'pppoe',
                     ip: $session['address'] ?? null,
                     uptime: $session['uptime'] ?? null,
                     reason: $reason,
